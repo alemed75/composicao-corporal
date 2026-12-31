@@ -14,11 +14,55 @@
 @media(max-width:760px){#cards{grid-template-columns:1fr 1fr;gap:9px}article,.card{padding:14px}article b{font-size:24px}article small,article span{font-size:12px}main{padding-top:18px}h1{font-size:25px}header nav{width:100%}button,select{padding:10px}#person{flex:1;max-width:56vw}}
 th:first-child{position:sticky;left:0;background:#f6f8fa}
 #fields label{min-width:0}#fields input{padding:10px}
+.switch{display:inline-flex;padding:4px;border-radius:13px;background:#e8ecf3;gap:2px}
+main>.switch{margin-bottom:20px}
+.switch button{background:transparent;color:#52627a;border:0;padding:9px 16px}
+.switch [aria-pressed=true]{background:white;color:#543699;box-shadow:0 1px 4px #243e6320}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pair label{grid-column:auto;min-width:0}
+.pair select,.pair input{width:100%;margin-top:6px;display:block;min-width:0;font-size:16px}
+#dates,#targets,#results{margin-top:16px}
+#challenge article{padding:16px;border-top:3px solid var(--ink);overflow-wrap:anywhere}
+#challenge article h3{font-size:15px;color:var(--ink);margin:0 0 10px}
+#challenge article b{font-size:22px}
+#challenge progress{width:100%;accent-color:var(--ink)}
+#lines svg{width:100%;display:block}
+#challenge p{line-height:1.5}
+@media(max-width:600px){#challenge .pair{gap:9px}#challenge article{padding:10px}#challenge article b{font-size:18px}#challenge article p{font-size:13px}#challenge select{padding:10px 5px}#targets{grid-template-columns:1fr}#challenge .pair label{font-size:13px}}
 </style>
 <header><div><strong><img src="./icon2-180.png" width="36" height="36" style="border-radius:9px" alt="">Forma</strong>
 <button class="plain" id="install" onclick="$('guide').showModal()">Instalar no iPhone</button>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
+<nav class="switch" aria-label="Visualização">
+<button id="single" aria-pressed="true" onclick="mode(false)">Individual</button>
+<button id="dual" aria-pressed="false" onclick="mode(true)">🏆 Desafio</button>
+</nav>
+<section id="challenge" hidden>
+<h1>Desafio</h1>
+<p id="hint">Escolha duas pessoas para comparar a evolução.</p>
+<div id="contest">
+<div class="card">
+<div class="pair">
+<label style="color:#693ac0">● Participante 1<select id="left"></select></label>
+<label style="color:#b04a09">◆ Participante 2<select id="right"></select></label>
+<label>Medida<select id="metric"></select></label>
+<label>Período<select id="range"><option value="all">Desde o início</option><option value="last">Última avaliação</option><option value="month">Últimos 30 dias</option><option value="custom">Personalizado</option></select></label>
+</div>
+<div class="pair" id="dates" hidden><label>De<input id="fromDay" type="date"></label><label>Até<input id="toDay" type="date"></label></div>
+</div>
+<div class="card">
+<div class="row"><h2>Evolução comparada</h2><div class="switch"><button id="absolute" aria-pressed="true">Valores</button><button id="relative" aria-pressed="false">Variação %</button></div></div>
+<p id="caption"></p>
+<div id="lines"></div>
+<div class="pair" id="results"></div>
+</div>
+<div class="card"><h2>Metas individuais</h2>
+<p id="goalNote"></p><div class="pair" id="targets"></div></div>
+</div>
+</section>
+<div id="personal">
+
 <section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
 <div id="empty" class="card" hidden><h2>Nenhuma avaliação ainda</h2><p>Adicione a primeira avaliação para acompanhar a evolução.</p></div>
 <div class="card" id="start" hidden style="text-align:center;padding:48px 16px">
@@ -31,6 +75,7 @@ th:first-child{position:sticky;left:0;background:#f6f8fa}
 <div class="card"><div class="row"><div><h2>Evolução</h2><p id="period"></p></div><select id="indicator" aria-label="Indicador"></select></div><div id="plot"></div></div>
 <div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><tbody id="rows"></tbody></table></div></div>
 </section>
+</div>
 <footer>Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.<br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
@@ -109,7 +154,7 @@ function chart(){
  }).join(' L')
  plot.innerHTML='<svg viewBox="0 0 '+W+' 234" font-size="12" fill="#617084">'+svg+(values.length>1?'<path d="M'+path+' V196 H50 Z" fill="url(#fade)"/><path d="M'+path+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/>':'')+labels+'</svg>'
 }
-window.onresize=()=>{if(data.length)chart()}
+window.onresize=()=>{if(!$('challenge').hidden)compare();else if(data.length)chart()}
 function save(next,i){
  try{localStorage.setItem(key,JSON.stringify(next))}catch{alert('Não foi possível salvar. Verifique o armazenamento do navegador.');return}
  people=next;index=i;modal.close();render()
@@ -150,6 +195,132 @@ function download(){
  })].join('\n')
  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}))
  a.download='avaliacoes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+const palette=['#693ac0','#c15109'], marks=['● ','◆ ']
+let percent=false
+names.slice(0,7).forEach((n,k)=>$('metric').add(new Option(n,k)))
+function mode(dual){
+ $('single').setAttribute('aria-pressed',!dual)
+ $('dual').setAttribute('aria-pressed',dual)
+ $('personal').hidden=dual
+ $('challenge').hidden=!dual
+ document.querySelector('header nav').hidden=dual
+ if(!dual){render();return}
+ $('contest').hidden=people.length<2
+ $('hint').textContent=people.length<2?'Cadastre pelo menos duas pessoas na aba Individual deste navegador.':'Escolha duas pessoas para comparar a evolução.'
+ if(people.length<2)return
+ for(const id of ['left','right']){
+  $(id).replaceChildren(...people.map((person,i)=>new Option(person.name,i)))
+ }
+ $('left').value=index
+ $('right').value=index===0?1:0
+ compare()
+}
+for(const id of ['left','right','metric','range','fromDay','toDay']){
+ $(id).onchange=()=>{
+  if($('left').value===$('right').value)$(id==='left'?'right':'left').value=people.findIndex((_,i)=>i!==+$('left').value)
+  compare()
+ }
+}
+for(const id of ['absolute','relative'])$(id).onclick=()=>{
+ percent=id==='relative'
+ for(const key of ['absolute','relative'])$(key).setAttribute('aria-pressed',key===id)
+ compare()
+}
+function panel(parent,j,person){
+ const el=document.createElement('article')
+ el.style.setProperty('--ink',palette[j])
+ const heading=document.createElement('h3')
+ heading.textContent=marks[j]+person.name
+ el.append(heading)
+ $(parent).append(el)
+ return el
+}
+function signed(x,d=1){return (x>0?'+':'')+x.toFixed(d).replace('.',',')}
+function compare(){
+ if($('challenge').hidden||people.length<2)return
+ const k=+$('metric').value,unit=units[k],range=$('range').value
+ const players=[$('left'),$('right')].map(el=>people[el.value])
+ const today=new Date()
+ const end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
+ const custom=range==='custom'
+ $('dates').hidden=!custom
+ const from=$('fromDay').value,to=$('toDay').value
+ const invalid=custom&&(!from||!to||from>to)
+ const descriptions={all:'Todo o histórico',last:'As duas avaliações mais recentes de cada pessoa',month:'30 dias até hoje',custom:'Datas inicial e final incluídas'}
+ $('caption').textContent=invalid?'Selecione um intervalo válido.':descriptions[range]+' · '+(percent?'Variação desde a primeira medida disponível no período (%)':names[k]+' ('+unit+')')
+ $('goalNote').textContent=names[k]+' · Progresso da primeira à última medida de todo o histórico, independente do filtro. O progresso para em 100%.'
+ $('results').replaceChildren()
+ $('targets').replaceChildren()
+ const series=players.map((person,j)=>{
+  const all=person.logs.map(log=>({d:log[0],t:Date.parse(log[0]),v:unpack(log)[k+1]}))
+  goalPanel(person,j,k,all.filter(r=>r.v!=null))
+  if(invalid)return []
+  const selected=range==='last'?all.slice(-2):all.filter(r=>custom?r.d>=from&&r.d<=to:range==='month'?r.t>=end-29*86400000&&r.t<=end:true)
+  const rows=selected.filter(r=>r.v!=null)
+  const card=panel('results',j,person)
+  if(!rows.length){card.insertAdjacentHTML('beforeend','<p>Sem medidas no período</p>');return []}
+  const first=rows[0],last=rows.at(-1),delta=last.v-first.v
+  const detail=rows.length>1?'<p>'+date(first.d)+' · '+fmt(first.v)+' '+unit+'</p><p>'+date(last.d)+' · '+fmt(last.v)+' '+unit+'</p><b>'+signed(delta)+' '+unit+'</b><small>'+signed(100*delta/first.v,2)+'%</small>':'<p>'+date(first.d)+'</p><b>'+fmt(first.v)+' '+unit+'</b><p>Uma medida disponível</p>'
+  card.insertAdjacentHTML('beforeend',detail)
+  return rows.map(r=>({...r,y:percent?100*(r.v-first.v)/first.v:r.v}))
+ })
+ drawPair(series)
+}
+function goalPanel(person,j,k,rows){
+ const el=panel('targets',j,person),unit=units[k]
+ const target=person.goals?.[k]
+ if(target!=null&&rows.length){
+  const start=rows[0].v,latest=rows.at(-1).v
+  const ratio=start===target?Number(latest===target):(latest-start)/(target-start)
+  const value=Math.max(0,Math.min(100,ratio*100))
+  el.insertAdjacentHTML('beforeend','<p>Início '+fmt(start)+' · Atual '+fmt(latest)+' '+unit+'</p><b>'+fmt(value)+'%</b><progress max="100" value="'+value+'" aria-label="Progresso"></progress>')
+ }else el.insertAdjacentHTML('beforeend','<p>'+(rows.length?'Meta ainda não definida':'Sem medidas registradas')+'</p>')
+ const btn=document.createElement('button')
+ btn.textContent=target==null?'Definir meta':'Meta '+fmt(target)+' '+unit+' · Editar'
+ btn.onclick=()=>{
+  function storeGoal(n){
+   const goals={...person.goals}
+   if(n==null)delete goals[k];else goals[k]=n
+   const next=people.map(a=>a===person?{...person,goals}:a)
+   save(next,index)
+   compare()
+  }
+  editor('Meta de '+person.name,[[labels[k],'type="number" required min="0.1" step="0.1" max="'+(k===0?1000:600)+'"']],[target],storeGoal,target==null?null:()=>storeGoal(null))
+ }
+ el.append(btn)
+}
+function drawPair(series){
+ const plot=$('lines'),points=series.flat()
+ plot.replaceChildren()
+ if(!points.length)return
+ const width=Math.max(plot.clientWidth,240),left=59,right=width-24
+ const times=[...new Set(points.map(r=>r.t))].sort((a,b)=>a-b)
+ const values=points.map(r=>r.y),min=Math.min(...values),max=Math.max(...values)
+ const pad=Math.max(.2,(max-min)*.12),lo=min-pad,hi=max+pad
+ const X=t=>times.length===1?(left+right)/2:left+(right-left)*(t-times[0])/(times.at(-1)-times[0])
+ const Y=v=>20+180*(hi-v)/(hi-lo)
+ let svg=''
+ for(let n=0;n<=4;n++){
+  const y=20+n*45
+  svg+='<path d="M'+left+' '+y+'H'+right+'" stroke="#dfe6ec" stroke-dasharray="4 4"/><text x="0" y="'+(y+4)+'">'+fmt(hi-(hi-lo)*n/4)+'</text>'
+ }
+ let prev=-100
+ for(const t of times){
+  const x=X(t)
+  if(t!==times.at(-1)&&(x-prev<53||right-x<53))continue
+  prev=x
+  svg+='<text x="'+x+'" y="225" text-anchor="middle">'+date(new Date(t).toISOString().slice(0,10)).slice(0,5)+'</text>'
+ }
+ series.forEach((rows,j)=>{
+  const coords=rows.map(r=>X(r.t)+','+Y(r.y))
+  if(coords.length>1)svg+='<polyline fill="none" stroke="'+palette[j]+'" stroke-width="3" stroke-linejoin="round" points="'+coords.join(' ')+'"/>'
+  rows.forEach((r,i)=>{
+   const title='<title>'+date(r.d)+' · '+(percent?signed(r.y,2)+'%':fmt(r.v))+'</title>'
+   svg+='<g transform="translate('+coords[i]+')" stroke="white" fill="'+palette[j]+'">'+(j?'<path d="M0 -5L5 0 0 5 -5 0Z">'+title+'</path>':'<circle r="6">'+title+'</circle>')+'</g>'
+  })
+ })
+ plot.innerHTML='<svg role="img" aria-label="Evolução por data" viewBox="0 0 '+width+' 236" fill="#53667a" font-size="12">'+svg+'</svg>'
 }
 render()
 </script>
