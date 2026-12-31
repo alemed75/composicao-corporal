@@ -4,16 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forma · Composição corporal</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#17293d;font:15px system-ui,sans-serif}main,header>div{width:min(1120px,92%);margin:auto}header,.card,article,dialog{background:white;border:1px solid #e2e8ed}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:76px;padding:12px 0}strong{font-size:24px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}button,input,select{font:inherit;border-radius:10px;padding:11px 15px;color:inherit;background:white;border:1px solid #dae2e8;max-width:100%}button,select{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{filter:brightness(.95)}.primary{background:#08786b;color:white;border-color:transparent}.plain{border:none;background:transparent;color:#08786b;padding:7px}.red{color:#b33941}main{padding:32px 0}h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}h2{font-size:19px;margin:0}small,p,label{color:#617084;font-size:14px}p{margin:6px 0}#banner{background:#e0f4ef;border-radius:12px;padding:9px 16px;color:#11685f;margin-bottom:25px;font-size:14px}#cards,.fields{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:22px 0}article,.card,dialog{border-radius:17px;padding:22px;box-shadow:0 3px 7px #1f435305}.card{margin:20px 0}article b{font-size:30px;display:block;margin:10px 0 6px;letter-spacing:-1px}article small{font-weight:500;letter-spacing:0}article i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}article span{font-size:13px;color:#53667a}#plot svg{display:block;width:100%}.scroll{overflow:auto}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;margin-top:18px}td,th{text-align:left;padding:13px 12px;border-bottom:1px solid #eef1f5}th{background:#f6f8fa;font-weight:500;color:#53667a}dialog{width:min(470px,94%);color:inherit}dialog::backdrop{background:#14263975}.fields{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}input{display:block;width:100%;margin-top:6px}footer{font-size:13px;color:#617084}#person{max-width:48vw}#empty{text-align:center;padding:60px 15px} [hidden]{display:none!important}
-@media(max-width:760px){#cards{grid-template-columns:1fr 1fr;gap:9px}article,.card{padding:14px}article b{font-size:24px}article small,article span{font-size:12px}main{padding-top:18px}h1{font-size:25px}header nav{width:100%}button,select{padding:10px}#person{flex:1;max-width:56vw}#banner{gap:0}}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#17293d;font:15px system-ui,sans-serif}main,header>div{width:min(1120px,92%);margin:auto}header,.card,article,dialog{background:white;border:1px solid #e2e8ed}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:76px;padding:12px 0}strong{font-size:24px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}button,input,select{font:inherit;border-radius:10px;padding:11px 15px;color:inherit;background:white;border:1px solid #dae2e8;max-width:100%}button,select{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{filter:brightness(.95)}.primary{background:#08786b;color:white;border-color:transparent}.plain{border:none;background:transparent;color:#08786b;padding:7px}.red{color:#b33941}main{padding:32px 0}h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}h2{font-size:19px;margin:0}small,p,label{color:#617084;font-size:14px}p{margin:6px 0}#cards,.fields{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:22px 0}article,.card,dialog{border-radius:17px;padding:22px;box-shadow:0 3px 7px #1f435305}.card{margin:20px 0}article b{font-size:30px;display:block;margin:10px 0 6px;letter-spacing:-1px}article small{font-weight:500;letter-spacing:0}article i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}article span{font-size:13px;color:#53667a}#plot svg{display:block;width:100%}.scroll{overflow:auto}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;margin-top:18px}td,th{text-align:left;padding:13px 12px;border-bottom:1px solid #eef1f5}th{background:#f6f8fa;font-weight:500;color:#53667a}dialog{width:min(470px,94%);color:inherit}dialog::backdrop{background:#14263975}.fields{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}input{display:block;width:100%;margin-top:6px}footer{font-size:13px;color:#617084}#person{max-width:48vw}#empty{text-align:center;padding:60px 15px} [hidden]{display:none!important}
+@media(max-width:760px){#cards{grid-template-columns:1fr 1fr;gap:9px}article,.card{padding:14px}article b{font-size:24px}article small,article span{font-size:12px}main{padding-top:18px}h1{font-size:25px}header nav{width:100%}button,select{padding:10px}#person{flex:1;max-width:56vw}}
 </style>
 <header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#08786b"/><path d="M5 19H12L16 9 21 27 25 16H31" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>Forma</strong>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
-<div id="banner" class="row">Demonstração com dados fictícios<button class="plain" onclick="profile(false)">Cadastrar primeira pessoa →</button></div>
-<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
+<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
 <div id="empty" class="card" hidden><h2>Nenhuma avaliação ainda</h2><p>Adicione a primeira avaliação para acompanhar a evolução.</p></div>
-<section id="dashboard">
+<div class="card" id="start" hidden style="text-align:center;padding:48px 16px">
+<h2>Nenhuma pessoa cadastrada</h2>
+<p>Crie um perfil para registrar medidas e acompanhar a evolução.</p>
+<button class="primary" style="margin-top:16px" onclick="profile(false)">Cadastrar primeira pessoa</button>
+</div>
+<section id="dashboard" hidden>
 <div id="cards"></div>
 <div class="card"><div class="row"><div><h2>Evolução</h2><p id="period"></p></div><select id="indicator" aria-label="Indicador"></select></div><div id="plot"></div></div>
 <div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><thead><tr><th>Data</th><th>Peso (kg)</th><th>Gordura (%)</th><th>Massa magra (kg)</th><th>IMC</th><th>Cintura (cm)</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div></div>
@@ -23,7 +27,6 @@
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id), key='forma.v1'
-const demo={name:'Marina Costa',height:168,logs:[72.8,72,72.3,71.1,70.5,70.9,69.8,69.2].map((w,i)=>['2025-0'+(i+1)+'-15',w,[31,30,30.4,29.7,29,29.2,28,27.5][i],84-i])}
 let people=JSON.parse(localStorage.getItem(key)||'[]'), index=0,p,data
 const names=['Peso','Gordura corporal','Massa magra','IMC','Cintura'],units=['kg','%','kg','kg/m²','cm'],colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295']
 const fmt=n=>n==null?'—':n.toFixed(1).replace('.',','),date=d=>d.split('-').reverse().join('/')
@@ -31,9 +34,17 @@ names.forEach((n,i)=>$('indicator').add(new Option(n,i)))
 $('person').onchange=e=>{index=+e.target.value;render()}
 $('indicator').onchange=chart
 function render(){
- p=people[index]||demo
- $('banner').hidden=!!people.length
- $('person').replaceChildren(...(people.length?people:[demo]).map((a,i)=>new Option(a.name,i,false,i===index)))
+ p=people[index]
+ $('start').hidden=!!p
+ $('actions').hidden=$('person').hidden=!p
+ $('person').replaceChildren(...people.map((a,i)=>new Option(a.name,i,false,i===index)))
+ if(!p){
+  data=[]
+  $('subtitle').textContent=''
+  $('empty').hidden=$('dashboard').hidden=true
+  for(const id of ['cards','rows','plot','period']) $(id).replaceChildren()
+  return
+ }
  $('subtitle').textContent=p.name+' · '+p.height+' cm · '+p.logs.length+(p.logs.length===1?' avaliação':' avaliações')
  data=p.logs.map(([d,w,f,c])=>[d,w,f,f==null?null:w*(1-f/100),w/(p.height/100)**2,c])
  $('empty').hidden=!!data.length;$('dashboard').hidden=!data.length
