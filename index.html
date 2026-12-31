@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="forma-build" content="1">
+<meta name="forma-build" content="2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -36,6 +36,31 @@ main>.switch{margin-bottom:20px}
 <button class="plain" id="install" onclick="$('guide').showModal()">Instalar no iPhone</button>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
+<section id="account" hidden style="margin-bottom:18px">
+<div class="row">
+<small id="accountName" style="overflow-wrap:anywhere">Somente neste dispositivo</small>
+<nav>
+<button id="loginButton">Entrar na nuvem</button>
+<button id="pull" hidden>Sincronizar</button>
+<button id="logout" hidden>Sair</button>
+</nav>
+</div>
+<p id="syncStatus" role="status"></p>
+<button id="migrate" class="primary" hidden>Copiar cadastros deste navegador</button>
+</section>
+<dialog id="loginBox">
+<form id="loginForm">
+<h2>Acessar o Forma</h2>
+<p>Use a mesma conta em todos os dispositivos.</p>
+<div class="fields" style="grid-template-columns:1fr">
+<label>E-mail<input type="email" id="email" autocomplete="username" required></label>
+<label>Senha<input type="password" id="password" autocomplete="current-password" required></label>
+</div>
+<p id="loginMessage" role="status"></p>
+<div class="row"><button type="button" id="closeLogin">Cancelar</button><button type="submit" class="primary" id="signIn">Entrar</button><button type="submit" id="register">Criar conta</button></div>
+</form>
+</dialog>
+
 <nav class="switch" aria-label="Visualização">
 <button id="single" aria-pressed="true" onclick="mode(false)">Individual</button>
 <button id="dual" aria-pressed="false" onclick="mode(true)">🏆 Desafio</button>
@@ -78,7 +103,7 @@ main>.switch{margin-bottom:20px}
 <div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><tbody id="rows"></tbody></table></div></div>
 </section>
 </div>
-<footer>Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.<br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
+<footer><span id="storageInfo">Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.</span><br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
 <dialog id="guide">
@@ -114,10 +139,12 @@ const fmt=n=>n==null?'—':n.toFixed(1).replace('.',','),date=d=>d.split('-').re
 names.forEach((n,i)=>$('indicator').add(new Option(n,i)))
 $('person').onchange=e=>{index=+e.target.value;render()}
 $('indicator').onchange=chart
+function allowed(person){return !window.formaCloud?.user||window.formaCloud.canEdit(person)}
 function render(){
  p=people[index]
  $('start').hidden=!!p
- $('actions').hidden=$('person').hidden=!p
+ $('actions').hidden=!p||!allowed(p)
+ $('person').hidden=!p
  $('person').replaceChildren(...people.map((a,i)=>new Option(a.name,i,false,i===index)))
  if(!p){
   data=[]
@@ -137,7 +164,7 @@ function render(){
  const v=data.at(-1)[i+1],prev=data.at(-2)?.[i+1],diff=+(v-prev).toFixed(1)
  return '<article><small><i style="background:'+colors[i]+'"></i>'+n+'</small><b>'+fmt(v)+' <small>'+units[i]+'</small></b><span>'+(v==null?'Sem medida':prev==null?'Sem comparação':diff===0?'Sem alteração':(diff>0?'↑ +':'↓ ')+fmt(diff)+' '+units[i]+' vs. anterior')+'</span></article>'
  }).join('')
- $('rows').innerHTML=matrix(data,10,true)
+ $('rows').innerHTML=matrix(data,10,allowed(p))
  chart()
 }
 function chart(){
@@ -158,6 +185,7 @@ function chart(){
 }
 window.onresize=()=>{if(!$('challenge').hidden)compare();else if(data.length)chart()}
 function save(next,i){
+ if(window.formaCloud?.user)return window.formaCloud.change(next,i)
  try{localStorage.setItem(key,JSON.stringify(next))}catch{alert('Não foi possível salvar. Verifique o armazenamento do navegador.');return}
  people=next;index=i;modal.close();render()
 }
@@ -176,7 +204,7 @@ function profile(edit){
  if(!name)return alert('Informe um nome.')
  const next=people.slice(),i=edit?index:people.length
  next[i]={...(edit?p:{}),name,height,logs:edit?p.logs:[]};save(next,i)
- },edit?()=>{if(confirm('Excluir este perfil e todas as avaliações?'))save(people.filter(a=>a!==p),0)}:null)
+ },edit&&(!window.formaCloud?.user||p.owner_id===window.formaCloud.user.id)?()=>{if(confirm('Excluir este perfil e todas as avaliações?'))save(people.filter(a=>a!==p),0)}:null)
 }
 function measure(i){
  if(!people.length)return profile(false)
@@ -209,7 +237,7 @@ function mode(dual){
  document.querySelector('header nav').hidden=dual
  if(!dual){render();return}
  $('contest').hidden=people.length<2
- $('hint').textContent=people.length<2?'Cadastre pelo menos duas pessoas na aba Individual deste navegador.':'Escolha duas pessoas para comparar a evolução.'
+ $('hint').textContent=people.length<2?'Cadastre pelo menos duas pessoas na aba Individual.':'Escolha duas pessoas para comparar a evolução.'
  if(people.length<2)return
  for(const id of ['left','right']){
   $(id).replaceChildren(...people.map((person,i)=>new Option(person.name,i)))
@@ -290,7 +318,7 @@ function goalPanel(person,j,k,rows){
   }
   editor('Meta de '+person.name,[[labels[k],'type="number" required min="0.1" step="0.1" max="'+(k===0?1000:600)+'"']],[target],storeGoal,target==null?null:()=>storeGoal(null))
  }
- el.append(btn)
+ if(allowed(person))el.append(btn)
 }
 function drawPair(series){
  const plot=$('lines'),points=series.flat()
@@ -357,6 +385,21 @@ if($('install').hidden){
  refresh.onclick=()=>checkUpdate(true)
  window.addEventListener('pageshow',()=>checkUpdate(false))
  document.addEventListener('visibilitychange',()=>checkUpdate(false))
+}
+</script>
+<script src="./config.js"></script>
+<script>
+if(window.formaConfig){
+ const sdk=document.createElement('script')
+ sdk.src='./vendor/supabase-2.121.0.js'
+ function connectionError(){
+  $('account').hidden=false
+  $('loginButton').hidden=true
+  $('syncStatus').textContent='Nuvem indisponível. Apenas cadastros locais.'
+ }
+ sdk.onerror=connectionError
+ sdk.onload=()=>import('./cloud.mjs').catch(connectionError)
+ document.head.append(sdk)
 }
 </script>
 </html>
