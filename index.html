@@ -2,6 +2,12 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
+<link rel="icon" href="./icon2-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Forma">
+<meta name="theme-color" content="#49308d">
 <title>Forma · Composição corporal</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#17293d;font:15px system-ui,sans-serif}main,header>div{width:min(1120px,92%);margin:auto}header,.card,article,dialog{background:white;border:1px solid #e2e8ed}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:76px;padding:12px 0}strong{font-size:24px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}button,input,select{font:inherit;border-radius:10px;padding:11px 15px;color:inherit;background:white;border:1px solid #dae2e8;max-width:100%}button,select{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{filter:brightness(.95)}.primary{background:#08786b;color:white;border-color:transparent}.plain{border:none;background:transparent;color:#08786b;padding:7px}.red{color:#b33941}main{padding:32px 0}h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}h2{font-size:19px;margin:0}small,p,label{color:#617084;font-size:14px}p{margin:6px 0}#cards,.fields{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:22px 0}article,.card,dialog{border-radius:17px;padding:22px;box-shadow:0 3px 7px #1f435305}.card{margin:20px 0}article b{font-size:30px;display:block;margin:10px 0 6px;letter-spacing:-1px}article small{font-weight:500;letter-spacing:0}article i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}article span{font-size:13px;color:#53667a}#plot svg{display:block;width:100%}.scroll{overflow:auto}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;margin-top:18px}td,th{text-align:left;padding:13px 12px;border-bottom:1px solid #eef1f5}th{background:#f6f8fa;font-weight:500;color:#53667a}dialog{width:min(470px,94%);color:inherit}dialog::backdrop{background:#14263975}.fields{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}input{display:block;width:100%;margin-top:6px}footer{font-size:13px;color:#617084}#person{max-width:48vw}#empty{text-align:center;padding:60px 15px} [hidden]{display:none!important}
@@ -11,7 +17,8 @@ th:first-child{position:sticky;left:0;background:#f6f8fa}
 #fields label{min-width:0}#fields input{padding:10px}
 #transfer{width:min(750px,94%)}#preview{margin-bottom:14px;max-height:38vh}
 </style>
-<header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#08786b"/><path d="M5 19H12L16 9 21 27 25 16H31" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>Forma</strong>
+<header><div><strong><img src="./icon2-180.png" width="36" height="36" style="border-radius:9px" alt="">Forma</strong>
+<button class="plain" id="install" onclick="$('guide').showModal()">Instalar no iPhone</button>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
 <section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="openImport()">Importar medidas</button><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
@@ -29,6 +36,17 @@ th:first-child{position:sticky;left:0;background:#f6f8fa}
 <footer>Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.<br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
+<dialog id="guide">
+<div class="row"><strong><img src="./icon2-180.png" width="54" height="54" style="border-radius:13px" alt="">Forma</strong><button onclick="$('guide').close()">Fechar</button></div>
+<h2 style="margin-top:18px">Instalar no iPhone</h2>
+<p>Antes de instalar, exporte o CSV de cada perfil e anote a altura. O app pode abrir com armazenamento separado. Se isso acontecer, recrie o perfil e use Importar medidas.</p>
+<ol style="padding-left:20px;line-height:1.6">
+<li>Abra esta página no Safari.</li>
+<li>Toque em <b>Compartilhar</b> (quadrado com seta para cima). Se preciso, abra o menu de três pontos.</li>
+<li>Escolha <b>Adicionar à Tela de Início</b>. Se a opção estiver oculta, procure em Editar Ações.</li>
+<li>Se aparecer <b>Abrir como App da Web</b>, deixe ativado. Toque em <b>Adicionar</b>.</li>
+</ol>
+</dialog>
 <dialog id="transfer">
 <h2>Importar medidas</h2><p id="target"></p>
 <label>Escolher arquivo CSV<input type="file" id="csvFile" accept=".csv,text/csv"></label>
@@ -39,6 +57,7 @@ th:first-child{position:sticky;left:0;background:#f6f8fa}
 <div class="row"><button onclick="$('transfer').close()">Cancelar</button><button class="primary" id="applyBatch" disabled>Confirmar importação</button></div>
 </dialog>
 <script>
+document.getElementById('install').hidden=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
 const $=id=>document.getElementById(id), key='forma.v1'
 let people=JSON.parse(localStorage.getItem(key)||'[]'), index=0,p,data
 const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído','Gordura corporal','Massa magra','IMC']
