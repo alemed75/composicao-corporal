@@ -21,6 +21,7 @@ th:first-child{position:sticky;left:0;background:#f6f8fa}
 <button class="plain" id="install" onclick="$('guide').showModal()">Instalar no iPhone</button>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
+<div class="card" id="notice" role="status" hidden></div>
 <section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="openImport()">Importar medidas</button><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
 <div id="empty" class="card" hidden><h2>Nenhuma avaliação ainda</h2><p>Adicione a primeira avaliação para acompanhar a evolução.</p></div>
 <div class="card" id="start" hidden style="text-align:center;padding:48px 16px">
@@ -139,7 +140,7 @@ function profile(edit){
  editor(edit?'Editar perfil':'Nova pessoa',[['Nome ou apelido','required maxlength="60"'],['Altura (cm)','type="number" required min="30" max="280" step=".1"']],edit?[p.name,p.height]:[],(name,height)=>{
  if(!name)return alert('Informe um nome.')
  const next=people.slice(),i=edit?index:people.length
- next[i]={name,height,logs:edit?p.logs:[]};save(next,i)
+ next[i]={...(edit?p:{}),name,height,logs:edit?p.logs:[]};save(next,i)
  },edit?()=>{if(confirm('Excluir este perfil e todas as avaliações?'))save(people.filter(a=>a!==p),0)}:null)
 }
 function measure(i){
@@ -211,6 +212,51 @@ function download(){
  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}))
  a.download='avaliacoes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+// Only accept the approved batch and its intended profile, never arbitrary URL writes.
+async function initialBatch(){
+ if(!location.hash.startsWith('#carga='))return
+ const [token,signature]=location.hash.slice(7).split('.')
+ history.replaceState(null,'',location.pathname+location.search)
+ const notice=$('notice')
+ const tell=message=>{notice.hidden=false;notice.textContent=message}
+ const expected='initial-v1'
+ const verificationKey=await crypto.subtle.importKey('jwk',{"kty": "EC", "crv": "P-256", "x": "OG_YadK1sbsQBxVqJpi81HSCXh2KuPhpBuOUgAEvg3g", "y": "tHhSEkuVxPKMbTwwkr_WUOIpdlmrJYcJvs2GSoA19SA"},{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+ const bytes=Uint8Array.from(atob(signature.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+ if(!/^[a-f0-9]{24}(-\d{29}){7}$/.test(token))return tell('Link incompleto. Abra o link original da carga.')
+ const snapshot=localStorage.getItem(key)
+ const matches=[]
+ for(const person of people){
+  const name=person.name.trim().toLowerCase().replace(/\s+/g,' ')
+  const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},verificationKey,bytes,new TextEncoder().encode(token+'|'+name))
+  if(valid)matches.push(person)
+ }
+ if(matches.length!==1)return tell(matches.length?'Há perfis com o mesmo nome. Nenhum dado foi alterado.':'Perfil não encontrado. Abra o link no navegador onde cadastrou a pessoa e confira o nome completo.')
+ if(snapshot!==localStorage.getItem(key))return tell('Os cadastros mudaram. Reabra o link.')
+ const person=matches[0],i=people.indexOf(person)
+ if(person.initialLoad===expected){
+  index=i;render();return tell('Carga já realizada. Nenhuma medida foi alterada.')
+ }
+ const logs=person.logs.slice()
+ let added=0,filled=0,conflicts=0
+ for(const entry of token.split('-').slice(1)){
+  const day=entry.slice(0,4)+'-'+entry.slice(4,6)+'-'+entry.slice(6,8)
+  const values=entry.slice(8).match(/.../g).map(n=>Number(n)/10)
+  const pos=logs.findIndex(row=>row[0]===day)
+  if(pos<0){logs.push(pack([day,...values]));added++;continue}
+  const old=unpack(logs[pos])
+  values.forEach((v,j)=>{
+   if(old[j+1]==null){old[j+1]=v;filled++}
+   else if(old[j+1]!==v)conflicts++
+  })
+  logs[pos]=pack(old)
+ }
+ logs.sort((a,b)=>a[0].localeCompare(b[0]))
+ const next=people.slice()
+ next[i]={...person,logs,initialLoad:expected}
+ save(next,i)
+ if(people===next)tell('Carga concluída · '+added+' novas avaliações · '+filled+' campos preenchidos em datas existentes.'+(conflicts?' Valores divergentes mantidos do cadastro original: '+conflicts+'.':''))
+}
 render()
+initialBatch().catch(()=>{alert('Falha ao carregar as medidas. Verifique o armazenamento do navegador.')})
 </script>
 </html>
