@@ -1,3 +1,4 @@
+import {supplement} from './merge.mjs'
 import {profileStore} from './sync.mjs'
 const {url,publishableKey}=window.formaConfig
 if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)||!publishableKey.startsWith('sb_publishable_'))throw Error('Configuração inválida')
@@ -8,7 +9,7 @@ let identity=null, busy=false, generation=0, editable=new Set()
 const message=text=>{el('syncStatus').textContent=text}
 function lock(active){
  busy=active
- for(const id of ['pull','logout','migrate'])el(id).disabled=active
+ for(const id of ['pull','logout','migrate','extras'])el(id).disabled=active
  el('modal').querySelectorAll('button').forEach(b=>b.disabled=active)
 }
 function session(user){
@@ -30,14 +31,14 @@ function session(user){
  if(user)load()
 }
 async function load(){
- if(!identity||busy||el('modal').open)return
+ if(!identity||busy||(el('modal').open||el('supplement').open))return
  const current=generation
  lock(true)
  message('Sincronizando…')
  try{
   const [list,rights]=await Promise.all([store.list(),store.permissions()])
   if(current!==generation)return
-  if(el('modal').open){message('Feche a edição para sincronizar.');return}
+  if((el('modal').open||el('supplement').open)){message('Feche a edição para sincronizar.');return}
   editable=new Set(rights.filter(r=>r.can_edit).map(r=>r.profile_id))
   const ids=['left','right'].map(id=>people[el(id).value]?.id)
   const selected=p?.id
@@ -76,7 +77,7 @@ async function change(next,i){
  }finally{if(current===generation)lock(false)}
 }
 const localNotice=el('storageInfo').textContent
-window.formaCloud={get user(){return identity},change,canEdit:a=>a.owner_id===identity?.id||editable.has(a.id)}
+window.formaCloud={get user(){return identity},get saving(){return busy},change,canEdit:a=>a.owner_id===identity?.id||editable.has(a.id)}
 el('account').hidden=false
 el('loginButton').onclick=()=>el('loginBox').showModal()
 el('closeLogin').onclick=()=>el('loginBox').close()
@@ -119,3 +120,35 @@ el('migrate').onclick=async()=>{
 }
 client.auth.onAuthStateChange((event,s)=>{setTimeout(()=>session(s?.user??null),0)})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
+
+el('extras').onclick=()=>{
+ if(!identity||busy||p?.owner_id!==identity.id)return
+ const remote=p
+ const local=JSON.parse(localStorage.getItem(key)||'[]')
+ const source=el('sourceProfile'),btn=el('copyExtras'),dialog=el('supplement')
+ el('destination').textContent='Destino na nuvem · '+remote.name+' · '+remote.height+' cm · '+identity.email
+ source.replaceChildren(new Option('Selecione a mesma pessoa',''),...local.map((a,i)=>new Option(a.name+' · '+a.height+' cm',i)))
+ btn.disabled=true
+ el('summary').textContent=''
+ source.onchange=()=>{
+  btn.disabled=true
+  el('summary').textContent=''
+  const person=local[source.value]
+  if(!person)return
+  const {after,days,fields,targets,conflicts}=supplement(remote,person)
+  el('summary').textContent=days+' novas datas · '+fields+' medidas adicionais · '+targets+' metas adicionais · '+conflicts+' divergências.'
+  btn.disabled=!(days+fields+targets)
+  btn.onclick=async()=>{
+   if(p!==remote||busy||!confirm('Copiar de '+person.name+' para '+remote.name+'? Confirme que os dois perfis são da mesma pessoa.'))return
+   dialog.close()
+   await change(people.map(a=>a===remote?after:a),index)
+  }
+ }
+ dialog.showModal()
+}
+el('supplement').onclose=()=>{
+ el('sourceProfile').replaceChildren()
+ el('destination').textContent=''
+ el('summary').textContent=''
+ el('copyExtras').onclick=el('sourceProfile').onchange=null
+}

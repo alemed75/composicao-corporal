@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="forma-build" content="3">
+<meta name="forma-build" content="4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -48,6 +48,14 @@ main>.switch{margin-bottom:20px}
 <p id="syncStatus" role="status"></p>
 <button id="migrate" class="primary" hidden>Copiar cadastros deste navegador</button>
 </section>
+<dialog id="supplement">
+<h2>Complementar histórico</h2>
+<p id="destination"></p>
+<label>Perfil deste navegador<select style="display:block;width:100%;margin:10px 0" id="sourceProfile"></select></label>
+<p id="summary" role="status"></p>
+<p>Em caso de diferença, o valor da nuvem será mantido. A cópia local permanece neste navegador.</p>
+<div class="row"><button onclick="$('supplement').close()">Cancelar</button><button class="primary" id="copyExtras" disabled>Copiar dados extras</button></div>
+</dialog>
 <dialog id="loginBox">
 <form id="loginForm">
 <h2>Acessar o Forma</h2>
@@ -90,7 +98,7 @@ main>.switch{margin-bottom:20px}
 </section>
 <div id="personal">
 
-<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
+<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button id="extras" hidden>Complementar do navegador</button><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
 <div id="empty" class="card" hidden><h2>Nenhuma avaliação ainda</h2><p>Adicione a primeira avaliação para acompanhar a evolução.</p></div>
 <div class="card" id="start" hidden style="text-align:center;padding:48px 16px">
 <h2>Nenhuma pessoa cadastrada</h2>
@@ -142,6 +150,7 @@ $('indicator').onchange=chart
 function allowed(person){return !window.formaCloud?.user||window.formaCloud.canEdit(person)}
 function render(){
  p=people[index]
+ $('extras').hidden=!(p && window.formaCloud?.user && p.owner_id===window.formaCloud.user.id && JSON.parse(localStorage.getItem(key)||'[]').length)
  $('start').hidden=!!p
  $('actions').hidden=!p||!allowed(p)
  $('person').hidden=!p
@@ -358,7 +367,7 @@ if($('install').hidden){
  refresh.hidden=false
  let busy=false
  async function checkUpdate(manual){
-  if(busy||document.hidden||document.querySelector('dialog[open]'))return
+  if(busy||document.hidden||document.querySelector('dialog[open]')||window.formaCloud?.saving)return
   busy=true
   const url=new URL('./',location.href)
   url.searchParams.set('update',Date.now())
@@ -398,7 +407,7 @@ if(window.formaConfig){
   $('syncStatus').textContent='Nuvem indisponível. Apenas cadastros locais.'
  }
  sdk.onerror=connectionError
- sdk.onload=()=>import('./cloud.mjs?v=3').catch(connectionError)
+ sdk.onload=()=>import('./cloud.mjs?v=4').catch(connectionError)
  document.head.append(sdk)
 }
 </script>
