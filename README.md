@@ -19,3 +19,7 @@ A administração de acessos é feita no servidor. Após autorização, um regis
 O US Navy usa logaritmos de base 10 com comprimentos convertidos de centímetros para polegadas. A fórmula feminina usa cintura, quadril, pescoço e altura. A masculina usa abdômen na altura do umbigo, pescoço e altura. Não há estimativa sem os dados necessários. Gordura informada e massa magra baseada nesse valor continuam separadas. O cálculo usa o sexo e a altura atuais do perfil.
 
 A posição 9 de cada registro (contando a partir de zero) guarda o pescoço opcional em centímetros. A posição 10 só existe quando o valor foi estimado retrospectivamente e vale true. O histórico e a exportação sinalizam esses casos. Novas avaliações começam com o pescoço vazio.
+
+## Compartilhar
+
+A conta proprietária pode criar um link de leitura para dois perfis próprios e cancelá-lo em Compartilhar. O código aleatório no fragmento do endereço funciona como credencial. Qualquer pessoa com o link pode consultar os dois históricos, inclusive atualizações e metas. Evite compartilhá-lo em espaços públicos. O visitante usa uma consulta restrita, sem acesso direto às tabelas. O cancelamento impede novas consultas e a página aberta verifica o acesso a cada minuto. Cópias já feitas por terceiros permanecem com eles.

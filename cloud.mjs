@@ -1,3 +1,4 @@
+import {linkControls} from './owner.mjs'
 import {supplement} from './merge.mjs?v=5'
 import {profileStore} from './sync.mjs?v=5'
 const {url,publishableKey}=window.formaConfig
@@ -9,7 +10,7 @@ let identity=null, busy=false, generation=0, editable=new Set()
 const message=text=>{el('syncStatus').textContent=text}
 function lock(active){
  busy=active
- for(const id of ['pull','logout','migrate','extras'])el(id).disabled=active
+ for(const id of ['shareButton','pull','logout','migrate','extras'])el(id).disabled=active
  el('modal').querySelectorAll('button').forEach(b=>b.disabled=active)
 }
 function session(user){
@@ -19,7 +20,7 @@ function session(user){
  lock(false)
  el('accountName').textContent=user?'Nuvem · '+user.email:'Somente neste dispositivo'
  el('loginButton').hidden=!!user
- el('pull').hidden=el('logout').hidden=!user
+ el('shareButton').hidden=el('pull').hidden=el('logout').hidden=!user
  el('migrate').hidden=true
  el('storageInfo').textContent=user?'Os dados desta conta ficam no Supabase. Saia da conta ao terminar em aparelhos compartilhados.':localNotice
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
@@ -152,3 +153,5 @@ el('supplement').onclose=()=>{
  el('summary').textContent=''
  el('copyExtras').onclick=el('sourceProfile').onchange=null
 }
+
+linkControls(client,()=>identity)
