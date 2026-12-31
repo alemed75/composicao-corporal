@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="forma-build" content="2">
+<meta name="forma-build" content="3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -51,7 +51,7 @@ main>.switch{margin-bottom:20px}
 <dialog id="loginBox">
 <form id="loginForm">
 <h2>Acessar o Forma</h2>
-<p>Use a mesma conta em todos os dispositivos.</p>
+<p>Use a mesma conta em todos os dispositivos. Para criar uma conta, use uma senha de pelo menos 10 caracteres e confirme o e-mail.</p>
 <div class="fields" style="grid-template-columns:1fr">
 <label>E-mail<input type="email" id="email" autocomplete="username" required></label>
 <label>Senha<input type="password" id="password" autocomplete="current-password" required></label>
@@ -109,7 +109,7 @@ main>.switch{margin-bottom:20px}
 <dialog id="guide">
 <div class="row"><strong><img src="./icon2-180.png" width="54" height="54" style="border-radius:13px" alt="">Forma</strong><button onclick="$('guide').close()">Fechar</button></div>
 <h2 style="margin-top:18px">Instalar no iPhone</h2>
-<p>Antes de instalar, exporte o CSV de cada perfil e anote a altura. O app pode abrir com armazenamento separado. Confira os perfis antes de registrar novas avaliações.</p>
+<p>Se há cadastros locais, entre na nuvem neste navegador e copie os perfis para a sua conta vazia. No app instalado, entre na mesma conta.</p>
 <ol style="padding-left:20px;line-height:1.6">
 <li>Abra esta página no Safari.</li>
 <li>Toque em <b>Compartilhar</b> (quadrado com seta para cima). Se preciso, abra o menu de três pontos.</li>
@@ -387,7 +387,7 @@ if($('install').hidden){
  document.addEventListener('visibilitychange',()=>checkUpdate(false))
 }
 </script>
-<script src="./config.js"></script>
+<script src="./config.js?v=3"></script>
 <script>
 if(window.formaConfig){
  const sdk=document.createElement('script')
@@ -398,7 +398,7 @@ if(window.formaConfig){
   $('syncStatus').textContent='Nuvem indisponível. Apenas cadastros locais.'
  }
  sdk.onerror=connectionError
- sdk.onload=()=>import('./cloud.mjs').catch(connectionError)
+ sdk.onload=()=>import('./cloud.mjs?v=3').catch(connectionError)
  document.head.append(sdk)
 }
 </script>

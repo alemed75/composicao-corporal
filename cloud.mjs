@@ -37,6 +37,7 @@ async function load(){
  try{
   const [list,rights]=await Promise.all([store.list(),store.permissions()])
   if(current!==generation)return
+  if(el('modal').open){message('Feche a edição para sincronizar.');return}
   editable=new Set(rights.filter(r=>r.can_edit).map(r=>r.profile_id))
   const ids=['left','right'].map(id=>people[el(id).value]?.id)
   const selected=p?.id
@@ -58,7 +59,8 @@ async function load(){
  }finally{if(current===generation)lock(false)}
 }
 async function change(next,i){
- if(busy||!identity)return
+ if(!identity)return
+ if(busy){alert('Aguarde o fim da sincronização e salve novamente.');return}
  const current=generation
  const old=people.find(a=>!next.includes(a))
  const changed=next.find(a=>!people.includes(a))
@@ -88,7 +90,7 @@ el('loginForm').onsubmit=async e=>{
  status.textContent='Aguarde…'
  el('register').disabled=el('signIn').disabled=true
  try{
-  const {data,error}=signup?await client.auth.signUp(credentials):await client.auth.signInWithPassword(credentials)
+  const {data,error}=signup?await client.auth.signUp({...credentials,options:{emailRedirectTo:'https://alemed75.github.io/composicao-corporal/'}}):await client.auth.signInWithPassword(credentials)
   if(error)throw error
   if(data.session){el('loginBox').close();session(data.session.user)}
   else status.textContent='Confira o e-mail para confirmar sua conta. Depois volte aqui e toque em Entrar.'

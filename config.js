@@ -1,2 +1,1 @@
-// Only a public project URL and sb_publishable_ key belong here.
-window.formaConfig = null
+window.formaConfig = {"url":"https://rxwhwcyczcwkcanznsrs.supabase.co","publishableKey":"sb_publishable_Oq2xHXFDnQHwP8BgQn8uGA_gglPVmJ0"}
