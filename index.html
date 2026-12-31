@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
+<meta name="forma-build" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -31,6 +32,7 @@ main>.switch{margin-bottom:20px}
 @media(max-width:600px){#challenge .pair{gap:9px}#challenge article{padding:10px}#challenge article b{font-size:18px}#challenge article p{font-size:13px}#challenge select{padding:10px 5px}#targets{grid-template-columns:1fr}#challenge .pair label{font-size:13px}}
 </style>
 <header><div><strong><img src="./icon2-180.png" width="36" height="36" style="border-radius:9px" alt="">Forma</strong>
+<button class="plain" id="refreshApp" hidden aria-live="polite">↻ Atualizar</button>
 <button class="plain" id="install" onclick="$('guide').showModal()">Instalar no iPhone</button>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
@@ -323,5 +325,38 @@ function drawPair(series){
  plot.innerHTML='<svg role="img" aria-label="Evolução por data" viewBox="0 0 '+width+' 236" fill="#53667a" font-size="12">'+svg+'</svg>'
 }
 render()
+if($('install').hidden){
+ const refresh=$('refreshApp')
+ refresh.hidden=false
+ let busy=false
+ async function checkUpdate(manual){
+  if(busy||document.hidden||document.querySelector('dialog[open]'))return
+  busy=true
+  const url=new URL('./',location.href)
+  url.searchParams.set('update',Date.now())
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),10000)
+  try{
+   if(manual)refresh.textContent='Verificando…'
+   const response=await fetch(url,{cache:'no-store',signal:controller.signal})
+   if(!response.ok)throw Error()
+   const html=await response.text()
+   const version=Number(html.match(/<meta name="forma-build" content="([0-9]+)">/)?.[1])
+   if(!version)throw Error()
+   if(version>Number(document.querySelector('meta[name="forma-build"]').content)){
+    if(!document.hidden&&!document.querySelector('dialog[open]'))location.replace(url.href)
+    else refresh.textContent='↻ Nova versão'
+   }else if(manual)refresh.textContent='✓ App atualizado'
+  }catch{
+   if(manual)refresh.textContent='Tentar novamente'
+  }finally{
+   clearTimeout(timer)
+   busy=false
+  }
+ }
+ refresh.onclick=()=>checkUpdate(true)
+ window.addEventListener('pageshow',()=>checkUpdate(false))
+ document.addEventListener('visibilitychange',()=>checkUpdate(false))
+}
 </script>
 </html>
