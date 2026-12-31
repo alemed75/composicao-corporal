@@ -6,11 +6,15 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#17293d;font:15px system-ui,sans-serif}main,header>div{width:min(1120px,92%);margin:auto}header,.card,article,dialog{background:white;border:1px solid #e2e8ed}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:76px;padding:12px 0}strong{font-size:24px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}button,input,select{font:inherit;border-radius:10px;padding:11px 15px;color:inherit;background:white;border:1px solid #dae2e8;max-width:100%}button,select{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{filter:brightness(.95)}.primary{background:#08786b;color:white;border-color:transparent}.plain{border:none;background:transparent;color:#08786b;padding:7px}.red{color:#b33941}main{padding:32px 0}h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}h2{font-size:19px;margin:0}small,p,label{color:#617084;font-size:14px}p{margin:6px 0}#cards,.fields{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:22px 0}article,.card,dialog{border-radius:17px;padding:22px;box-shadow:0 3px 7px #1f435305}.card{margin:20px 0}article b{font-size:30px;display:block;margin:10px 0 6px;letter-spacing:-1px}article small{font-weight:500;letter-spacing:0}article i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}article span{font-size:13px;color:#53667a}#plot svg{display:block;width:100%}.scroll{overflow:auto}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;margin-top:18px}td,th{text-align:left;padding:13px 12px;border-bottom:1px solid #eef1f5}th{background:#f6f8fa;font-weight:500;color:#53667a}dialog{width:min(470px,94%);color:inherit}dialog::backdrop{background:#14263975}.fields{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}input{display:block;width:100%;margin-top:6px}footer{font-size:13px;color:#617084}#person{max-width:48vw}#empty{text-align:center;padding:60px 15px} [hidden]{display:none!important}
 @media(max-width:760px){#cards{grid-template-columns:1fr 1fr;gap:9px}article,.card{padding:14px}article b{font-size:24px}article small,article span{font-size:12px}main{padding-top:18px}h1{font-size:25px}header nav{width:100%}button,select{padding:10px}#person{flex:1;max-width:56vw}}
+textarea{width:100%;padding:10px;margin:14px 0;border-radius:8px;border:1px solid #dae2e8}
+th:first-child{position:sticky;left:0;background:#f6f8fa}
+#fields label{min-width:0}#fields input{padding:10px}
+#transfer{width:min(750px,94%)}#preview{margin-bottom:14px;max-height:38vh}
 </style>
 <header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#08786b"/><path d="M5 19H12L16 9 21 27 25 16H31" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>Forma</strong>
 <nav><select id="person" aria-label="Selecionar pessoa"></select><button onclick="profile(false)">＋ Nova pessoa</button></nav></div></header>
 <main>
-<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
+<section class="row"><div><h1>Composição corporal</h1><p id="subtitle"></p></div><nav id="actions" hidden><button onclick="openImport()">Importar medidas</button><button onclick="profile(true)">Editar perfil</button><button class="primary" onclick="measure()">＋ Nova avaliação</button></nav></section>
 <div id="empty" class="card" hidden><h2>Nenhuma avaliação ainda</h2><p>Adicione a primeira avaliação para acompanhar a evolução.</p></div>
 <div class="card" id="start" hidden style="text-align:center;padding:48px 16px">
 <h2>Nenhuma pessoa cadastrada</h2>
@@ -20,15 +24,37 @@
 <section id="dashboard" hidden>
 <div id="cards"></div>
 <div class="card"><div class="row"><div><h2>Evolução</h2><p id="period"></p></div><select id="indicator" aria-label="Indicador"></select></div><div id="plot"></div></div>
-<div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><thead><tr><th>Data</th><th>Peso (kg)</th><th>Gordura (%)</th><th>Massa magra (kg)</th><th>IMC</th><th>Cintura (cm)</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><tbody id="rows"></tbody></table></div></div>
 </section>
 <footer>Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.<br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
+<dialog id="transfer">
+<h2>Importar medidas</h2><p id="target"></p>
+<label>Escolher arquivo CSV<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+<textarea id="batch" rows="8" placeholder="Cole as linhas da tabela aqui" aria-label="Medidas para importar"></textarea>
+<p>Uma linha por data, separada por ponto e vírgula. Ordem das colunas</p>
+<p id="order"></p>
+<div class="scroll" id="preview"></div><p id="status" role="status"></p>
+<div class="row"><button onclick="$('transfer').close()">Cancelar</button><button class="primary" id="applyBatch" disabled>Confirmar importação</button></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id), key='forma.v1'
 let people=JSON.parse(localStorage.getItem(key)||'[]'), index=0,p,data
-const names=['Peso','Gordura corporal','Massa magra','IMC','Cintura'],units=['kg','%','kg','kg/m²','cm'],colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295']
+const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído','Gordura corporal','Massa magra','IMC']
+const units=['kg','cm','cm','cm','cm','cm','cm','%','kg','kg/m²']
+const colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295','#968130','#6855aa','#328658','#ad5e31','#356184']
+const labels=names.map((n,i)=>n+' ('+units[i]+')')
+const columns=['Data',...labels.slice(0,8)]
+// Preserve the original storage order for existing profiles.
+function unpack([d,w,f,c,a,h,t,b,x]){return [d,w,c,a,h,t,b,x,f]}
+function pack([d,w,c,a,h,t,b,x,f=null]){return [d,w,f,c,a,h,t,b,x]}
+function matrix(records,count,edit=false){
+ const head='<tr><th>Medida</th>'+records.map(r=>'<th>'+date(r[0])+'</th>').join('')+'</tr>'
+ const rows=labels.slice(0,count).map((n,i)=>'<tr><th>'+n+'</th>'+records.map(r=>'<td>'+fmt(r[i+1])+'</td>').join('')+'</tr>').join('')
+ const actions=edit?'<tr><th>Avaliações</th>'+records.map((r,i)=>'<td><button class="plain" onclick="measure('+i+')">Editar</button></td>').join('')+'</tr>':''
+ return head+rows+actions
+}
 const fmt=n=>n==null?'—':n.toFixed(1).replace('.',','),date=d=>d.split('-').reverse().join('/')
 names.forEach((n,i)=>$('indicator').add(new Option(n,i)))
 $('person').onchange=e=>{index=+e.target.value;render()}
@@ -46,14 +72,17 @@ function render(){
   return
  }
  $('subtitle').textContent=p.name+' · '+p.height+' cm · '+p.logs.length+(p.logs.length===1?' avaliação':' avaliações')
- data=p.logs.map(([d,w,f,c])=>[d,w,f,f==null?null:w*(1-f/100),w/(p.height/100)**2,c])
+ data=p.logs.map(log=>{
+  const row=unpack(log),[,w,f]=log
+  return [...row,f==null?null:w*(1-f/100),w/(p.height/100)**2]
+ })
  $('empty').hidden=!!data.length;$('dashboard').hidden=!data.length
  if(!data.length)return
- $('cards').innerHTML=names.slice(0,4).map((n,i)=>{
+ $('cards').innerHTML=names.slice(0,7).map((n,i)=>{
  const v=data.at(-1)[i+1],prev=data.at(-2)?.[i+1],diff=+(v-prev).toFixed(1)
- return '<article><small><i style="background:'+colors[i]+'"></i>'+n+'</small><b>'+fmt(v)+' <small>'+units[i]+'</small></b><span>'+(v==null?'Sem medida':prev==null?'Sem comparação':diff===0?'Sem alteração':(diff>0?'↑ +':'↓ ')+fmt(diff)+(i===1?' p.p.':' '+units[i])+' vs. anterior')+'</span></article>'
+ return '<article><small><i style="background:'+colors[i]+'"></i>'+n+'</small><b>'+fmt(v)+' <small>'+units[i]+'</small></b><span>'+(v==null?'Sem medida':prev==null?'Sem comparação':diff===0?'Sem alteração':(diff>0?'↑ +':'↓ ')+fmt(diff)+' '+units[i]+' vs. anterior')+'</span></article>'
  }).join('')
- $('rows').innerHTML=data.map(([d,...values],i)=>'<tr><td>'+date(d)+'</td>'+values.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td><button class="plain" onclick="measure('+i+')">Editar</button></td></tr>').reverse().join('')
+ $('rows').innerHTML=matrix(data,10,true)
  chart()
 }
 function chart(){
@@ -98,15 +127,69 @@ function measure(i){
  if(!people.length)return profile(false)
  const now=new Date(),today=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const num='type="number" step=".1" min=".1" '
- editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],['Peso (kg)',num+'required max="1000"'],['Gordura (%)',num+'max="99.9"'],['Cintura (cm)',num+'max="600"']],p.logs[i]||[today],(...row)=>{
+ editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],...labels.slice(0,8).map((n,j)=>[n,num+(j===0?'required max="1000"':j===7?'max="99.9"':'max="600"')])],i==null?[today]:unpack(p.logs[i]),(...values)=>{
+ const row=pack(values)
  if(p.logs.some((a,j)=>a[0]===row[0]&&j!==i))return alert('Já existe uma avaliação nesta data. Edite pelo histórico.')
  update([...p.logs.filter((_,j)=>j!==i),row].sort((a,b)=>a[0].localeCompare(b[0])))
  },i==null?null:()=>{if(confirm('Excluir esta avaliação?'))update(p.logs.filter((_,j)=>i!==j))})
  function update(logs){save(people.map(a=>a===p?{...p,logs}:a),index)}
 }
+function openImport(){
+ $('csvFile').value=''
+ $('target').textContent='Perfil selecionado · '+p.name
+ $('order').textContent=columns.join(' · ')+ ' (opcional)'
+ $('batch').value=''
+ review()
+ $('transfer').showModal()
+}
+$('batch').oninput=review
+$('transfer').onclose=()=>{$('batch').value='';review()}
+$('csvFile').onchange=async e=>{
+ const file=e.target.files[0]
+ if(file){$('batch').value=await file.text();review()}
+}
+function review(){
+ const apply=$('applyBatch'),status=$('status')
+ apply.disabled=true
+ apply.onclick=null
+ $('preview').replaceChildren()
+ status.textContent=''
+ const raw=$('batch').value.trim()
+ if(!raw)return
+ const lines=raw.split(/\r?\n/)
+ if(lines[0]===columns.join(';'))lines.shift()
+ const seen=new Set(p.logs.map(r=>r[0])),pending=[]
+ let skipped=0
+ for(const line of lines){
+  if(!line.trim())continue
+  const [day,...fields]=line.split(';').map(v=>v.trim())
+  const iso=day.split('/').reverse().join('-')
+  const values=fields.map(v=>v===''?null:/^\d+([,.]\d)?$/.test(v)?Number(v.replace(',','.')):NaN)
+  if(!/^\d{4}-\d\d-\d\d$/.test(iso)||!Number.isFinite(Date.parse(iso))||new Date(iso).toISOString().slice(0,10)!==iso||iso<'1900-01-01'||fields.length<7||fields.length>8||values[0]==null||values.some((v,j)=>v!==null&&!(v>0&&v<=(j===0?1000:j===7?99.9:600)))){
+   status.textContent='Confira a data e as medidas da linha '+(lines.indexOf(line)+1)+'. Use DD/MM/AAAA e uma casa decimal.'
+   return
+  }
+  if(seen.has(iso)){skipped++;continue}
+  seen.add(iso)
+  pending.push([iso,...values])
+ }
+ status.textContent=pending.length+' novas avaliações · '+skipped+' datas repetidas ignoradas'
+ if(!pending.length)return
+ $('preview').innerHTML='<table>'+matrix(pending,8)+'</table>'
+ apply.disabled=false
+ apply.onclick=()=>{
+  const logs=[...p.logs,...pending.map(pack)].sort((a,b)=>a[0].localeCompare(b[0]))
+  save(people.map(a=>a===p?{...p,logs}:a),index)
+  $('transfer').close()
+ }
+}
 function download(){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['\ufeffData;Peso (kg);Gordura (%);Massa magra (kg);IMC;Cintura (cm)\n'+data.map(([d,...vs])=>[date(d),...vs.map(v=>v==null?'':fmt(v))].join(';')).join('\n')],{type:'text/csv'}))
+ const csv=[columns.join(';'),...p.logs.map(log=>{
+  const [d,...values]=unpack(log)
+  return [date(d),...values.map(v=>v==null?'':fmt(v))].join(';')
+ })].join('\n')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}))
  a.download='avaliacoes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 render()
