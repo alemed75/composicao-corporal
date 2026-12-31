@@ -1,5 +1,5 @@
-import {supplement} from './merge.mjs'
-import {profileStore} from './sync.mjs'
+import {supplement} from './merge.mjs?v=5'
+import {profileStore} from './sync.mjs?v=5'
 const {url,publishableKey}=window.formaConfig
 if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)||!publishableKey.startsWith('sb_publishable_'))throw Error('Configuração inválida')
 const client=window.supabase.createClient(url,publishableKey,{auth:{detectSessionInUrl:false}})
@@ -23,7 +23,7 @@ function session(user){
  el('migrate').hidden=true
  el('storageInfo').textContent=user?'Os dados desta conta ficam no Supabase. Saia da conta ao terminar em aparelhos compartilhados.':localNotice
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- for(const id of ['targets','results','lines','left','right','rows','cards','plot','fields'])el(id).replaceChildren()
+ for(const id of ['targets','results','lines','left','right','rows','cards','estimates','plot','fields'])el(id).replaceChildren()
  people=user?[]:JSON.parse(localStorage.getItem(key)||'[]')
  index=0
  mode(false)

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="forma-build" content="4">
+<meta name="forma-build" content="5">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -30,6 +30,14 @@ main>.switch{margin-bottom:20px}
 #lines svg{width:100%;display:block}
 #challenge p{line-height:1.5}
 @media(max-width:600px){#challenge .pair{gap:9px}#challenge article{padding:10px}#challenge article b{font-size:18px}#challenge article p{font-size:13px}#challenge select{padding:10px 5px}#targets{grid-template-columns:1fr}#challenge .pair label{font-size:13px}}
+#estimates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin:16px 0}
+#estimates article{padding:16px}
+summary{cursor:pointer;color:#08786b;font-weight:600}
+#fields select{display:block;width:100%;margin-top:6px}
+#fields label:has(select){grid-column:1/-1}
+#fields input,#fields select{font-size:16px}
+#indicator{min-width:0}
+@media(max-width:760px){#estimates{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#estimates article{padding:12px}#estimates article:last-child{grid-column:1/-1}}
 </style>
 <header><div><strong><img src="./icon2-180.png" width="36" height="36" style="border-radius:9px" alt="">Forma</strong>
 <button class="plain" id="refreshApp" hidden aria-live="polite">↻ Atualizar</button>
@@ -107,11 +115,18 @@ main>.switch{margin-bottom:20px}
 </div>
 <section id="dashboard" hidden>
 <div id="cards"></div>
+<h2>Composição corporal estimada</h2>
+<p id="navyNote"></p><p id="approx" hidden>* Pescoço estimado com base em uma medição posterior. As estimativas US Navy dessas datas usam o mesmo valor.</p>
+<div id="estimates"></div>
+<details><summary>Como medir e interpretar</summary>
+<p>Para adultos. Meça o pescoço abaixo da laringe, com cabeça reta e ombros relaxados. Mantenha a fita ajustada sem apertar.</p>
+<p>A fórmula feminina usa cintura no ponto mais estreito e quadril na maior circunferência das nádegas. A masculina usa abdômen na altura do umbigo. Ambas usam pescoço e altura.</p>
+<p>As relações dividem a cintura pelo quadril ou pela altura. A massa magra inclui água, ossos e órgãos. Variações estimadas não comprovam ganho ou perda de músculo.</p></details>
 <div class="card"><div class="row"><div><h2>Evolução</h2><p id="period"></p></div><select id="indicator" aria-label="Indicador"></select></div><div id="plot"></div></div>
 <div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><tbody id="rows"></tbody></table></div></div>
 </section>
 </div>
-<footer><span id="storageInfo">Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.</span><br><br>Massa magra estimada pelo peso e percentual de gordura. O IMC usa a altura atual do perfil para todas as avaliações.</footer>
+<footer><span id="storageInfo">Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.</span><br><br>A gordura informada é independente da estimativa US Navy. Altura e sexo atuais são usados ao recalcular o histórico. Indicadores sem dados suficientes ficam em branco.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
 <dialog id="guide">
@@ -129,21 +144,43 @@ main>.switch{margin-bottom:20px}
 document.getElementById('install').hidden=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
 const $=id=>document.getElementById(id), key='forma.v1'
 let people=JSON.parse(localStorage.getItem(key)||'[]'), index=0,p,data
-const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído','Gordura corporal','Massa magra','IMC']
-const units=['kg','cm','cm','cm','cm','cm','cm','%','kg','kg/m²']
-const colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295','#968130','#6855aa','#328658','#ad5e31','#356184']
-const labels=names.map((n,i)=>n+' ('+units[i]+')')
-const columns=['Data',...labels.slice(0,8)]
-// Preserve the original storage order for existing profiles.
-function unpack([d,w,f,c,a,h,t,b,x]){return [d,w,c,a,h,t,b,x,f]}
-function pack([d,w,c,a,h,t,b,x,f=null]){return [d,w,f,c,a,h,t,b,x]}
+const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído','Gordura informada','Massa magra (manual)','IMC',
+ 'Pescoço','Gordura US Navy','Massa de gordura US Navy','Massa magra US Navy','Cintura/quadril','Cintura/altura']
+const units=['kg','cm','cm','cm','cm','cm','cm','%','kg','kg/m²','cm','%','kg','kg','','']
+const colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295','#968130','#6855aa','#328658','#ad5e31','#356184','#467487','#7642bb','#bf622c','#08786b','#597ac0','#438d85']
+const labels=names.map((n,i)=>units[i]?n+' ('+units[i]+')':n)
+const digits=k=>k>=14?3:1
+const deltaUnit=k=>k===11?'p.p.':units[k]
+const measureKeys=[0,1,2,3,4,5,6,7,10]
+const compareKeys=[0,1,2,3,4,5,6,10,11,12,13,14,15]
+const columns=['Data',...labels,'Pescoço estimado']
+// Keep the original order of stored fields. Neck is optional on older records.
+function unpack([d,w,f,c,a,h,t,b,x,neck]){return [d,w,c,a,h,t,b,x,f,neck]}
+function pack([d,w,c,a,h,t,b,x,f=null,neck=null]){return [d,w,f,c,a,h,t,b,x,neck]}
+function navy(sex,height,waist,abdomen,hip,neck){
+ if(!(height>0 && neck>0))return null
+ const female=sex==='F'
+ if(female?!(waist>0&&hip>0):!(sex==='M'&&abdomen>0))return null
+ const girth=(female?waist+hip:abdomen)-neck
+ if(girth<=0)return null
+ const x=Math.log10(girth/2.54),y=Math.log10(height/2.54)
+ const fat=female?163.205*x-97.684*y-78.387:86.010*x-70.041*y+36.76
+ return fat>0&&fat<100?fat:null
+}
+function metrics(person,log){
+ const [d,w,f,c,a,h,t,b,x,neck]=log
+ const fat=navy(person.sex,person.height,c,a,h,neck)
+ const kg=fat==null?null:w*fat/100
+ return [d,w,c,a,h,t,b,x,f,f==null?null:w*(1-f/100),w/(person.height/100)**2,
+  neck,fat,kg,kg==null?null:w-kg,c>0&&h>0?c/h:null,c>0?c/person.height:null]
+}
 function matrix(records,count,edit=false){
  const head='<tr><th>Medida</th>'+records.map(r=>'<th>'+date(r[0])+'</th>').join('')+'</tr>'
- const rows=labels.slice(0,count).map((n,i)=>'<tr><th>'+n+'</th>'+records.map(r=>'<td>'+fmt(r[i+1])+'</td>').join('')+'</tr>').join('')
+ const rows=labels.slice(0,count).map((n,i)=>'<tr><th>'+n+'</th>'+records.map((r,j)=>'<td>'+fmt(r[i+1],i)+(p.logs[j][10]&&i>=10&&i<=13&&r[i+1]!=null?' *':'')+'</td>').join('')+'</tr>').join('')
  const actions=edit?'<tr><th>Avaliações</th>'+records.map((r,i)=>'<td><button class="plain" onclick="measure('+i+')">Editar</button></td>').join('')+'</tr>':''
  return head+rows+actions
 }
-const fmt=n=>n==null?'—':n.toFixed(1).replace('.',','),date=d=>d.split('-').reverse().join('/')
+const fmt=(n,k=0)=>n==null?'—':n.toFixed(digits(k)).replace('.',','),date=d=>d.split('-').reverse().join('/')
 names.forEach((n,i)=>$('indicator').add(new Option(n,i)))
 $('person').onchange=e=>{index=+e.target.value;render()}
 $('indicator').onchange=chart
@@ -159,21 +196,26 @@ function render(){
   data=[]
   $('subtitle').textContent=''
   $('empty').hidden=$('dashboard').hidden=true
-  for(const id of ['cards','rows','plot','period']) $(id).replaceChildren()
+  for(const id of ['cards','estimates','rows','plot','period']) $(id).replaceChildren()
   return
  }
  $('subtitle').textContent=p.name+' · '+p.height+' cm · '+p.logs.length+(p.logs.length===1?' avaliação':' avaliações')
- data=p.logs.map(log=>{
-  const row=unpack(log),[,w,f]=log
-  return [...row,f==null?null:w*(1-f/100),w/(p.height/100)**2]
- })
+ data=p.logs.map(log=>metrics(p,log))
  $('empty').hidden=!!data.length;$('dashboard').hidden=!data.length
  if(!data.length)return
- $('cards').innerHTML=names.slice(0,7).map((n,i)=>{
- const v=data.at(-1)[i+1],prev=data.at(-2)?.[i+1],diff=+(v-prev).toFixed(1)
- return '<article><small><i style="background:'+colors[i]+'"></i>'+n+'</small><b>'+fmt(v)+' <small>'+units[i]+'</small></b><span>'+(v==null?'Sem medida':prev==null?'Sem comparação':diff===0?'Sem alteração':(diff>0?'↑ +':'↓ ')+fmt(diff)+' '+units[i]+' vs. anterior')+'</span></article>'
+ const cards=keys=>keys.map(i=>{
+ const n=names[i]
+ const v=data.at(-1)[i+1],prev=data.at(-2)?.[i+1],diff=+(v-prev).toFixed(digits(i))
+ return '<article><small><i style="background:'+colors[i]+'"></i>'+n+'</small><b>'+fmt(v,i)+' <small>'+units[i]+'</small></b><span>'+(v==null?'Sem medida':prev==null?'Sem comparação':diff===0?'Sem alteração':(diff>0?'↑ +':'↓ ')+fmt(diff,i)+' '+deltaUnit(i)+' vs. anterior')+'</span></article>'
  }).join('')
- $('rows').innerHTML=matrix(data,10,allowed(p))
+ $('cards').innerHTML=cards(compareKeys.slice(0,8))
+ $('estimates').innerHTML=cards(compareKeys.slice(8))
+ $('approx').hidden=!p.logs.some(r=>r[10])
+ const recent=data.at(-1)
+ const required=p.sex==='F'?[1,3,10]:[2,10]
+ const missing=required.filter(k=>!recent[k+1]).map(k=>names[k].toLowerCase())
+ $('navyNote').textContent=!p.sex?'Para usar o US Navy, selecione o sexo em Editar perfil.':missing.length?'US Navy · Falta informar '+missing.join(' e ')+' na última avaliação.':recent[12]==null?'Confira as medidas. A fórmula gerou um resultado fora da faixa válida.':'US Navy · Estimativas para adultos com base nas circunferências.'
+ $('rows').innerHTML=matrix(data,names.length,allowed(p))
  chart()
 }
 function chart(){
@@ -181,12 +223,12 @@ function chart(){
  $('period').textContent=points.length?date(points[0][0])+' – '+date(points.at(-1)[0])+' · '+units[k]:''
  if(!points.length){plot.textContent='Nenhuma medida para este indicador.';return}
  const W=Math.max(260,plot.clientWidth),values=points.map(a=>a[k+1]),times=points.map(a=>Date.parse(a[0]))
- const low=Math.min(...values)-.5,high=Math.max(...values)+.5
+ const margin=k>=14 ? 0.005 :.5,low=Math.min(...values)-margin,high=Math.max(...values)+margin
  let svg='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".19"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs>',labels='',last=-100
- for(let i=0;i<=4;i++)svg+='<path d="M50 '+(24+i*43)+'H'+(W-24)+'" stroke="#dfe6ec" stroke-dasharray="4 4"/><text x="0" y="'+(28+i*43)+'">'+fmt(high-(high-low)*i/4)+'</text>'
+ for(let i=0;i<=4;i++)svg+='<path d="M50 '+(24+i*43)+'H'+(W-24)+'" stroke="#dfe6ec" stroke-dasharray="4 4"/><text x="0" y="'+(28+i*43)+'">'+fmt(high-(high-low)*i/4,k)+'</text>'
  const path=values.map((v,i)=>{
  const x=values.length===1?W/2:50+(W-74)*(times[i]-times[0])/(times.at(-1)-times[0]),y=24+172*(high-v)/(high-low)
- labels+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="white" stroke-width="2"><title>'+date(points[i][0])+' · '+fmt(v)+' '+units[k]+'</title></circle>'
+ labels+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="white" stroke-width="2"><title>'+date(points[i][0])+' · '+fmt(v,k)+' '+units[k]+'</title></circle>'
  if(i===values.length-1||(x-last>55&&W-24-x>55)){labels+='<text x="'+x+'" y="223" text-anchor="middle">'+date(points[i][0]).slice(0,5)+'</text>';last=x}
  return x+' '+y
  }).join(' L')
@@ -200,8 +242,8 @@ function save(next,i){
 }
 function editor(title,inputs,values,submit,del){
  $('title').textContent=title
- $('fields').innerHTML=inputs.map(([name,attrs])=>'<label>'+name+'<input '+attrs+'></label>').join('')
- const fields=[...$('fields').querySelectorAll('input')]
+ $('fields').innerHTML=inputs.map(([name,attrs])=>'<label>'+name+(attrs==='sex'?'<select><option value="">Não informado</option><option value="F">Feminino</option><option value="M">Masculino</option></select>':'<input '+attrs+'>')+'</label>').join('')
+ const fields=[...$('fields').querySelectorAll('input,select')]
  fields.forEach((el,i)=>el.value=values[i]??'')
  $('remove').hidden=!del;$('remove').onclick=del
  $('form').onsubmit=e=>{e.preventDefault();submit(...fields.map(el=>el.type==='number'?el.value===''?null:el.valueAsNumber:el.value.trim()))}
@@ -209,35 +251,37 @@ function editor(title,inputs,values,submit,del){
 }
 function profile(edit){
  if(edit&&!people.length)return profile(false)
- editor(edit?'Editar perfil':'Nova pessoa',[['Nome ou apelido','required maxlength="60"'],['Altura (cm)','type="number" required min="30" max="280" step=".1"']],edit?[p.name,p.height]:[],(name,height)=>{
+ editor(edit?'Editar perfil':'Nova pessoa',[['Nome ou apelido','required maxlength="60"'],['Altura (cm)','type="number" required min="30" max="280" step=".1"'],['Sexo para o cálculo US Navy','sex']],edit?[p.name,p.height,p.sex]:[],(name,height,sex)=>{
  if(!name)return alert('Informe um nome.')
  const next=people.slice(),i=edit?index:people.length
- next[i]={...(edit?p:{}),name,height,logs:edit?p.logs:[]};save(next,i)
+ next[i]={...(edit?p:{}),name,height,sex:sex||null,logs:edit?p.logs:[]};save(next,i)
  },edit&&(!window.formaCloud?.user||p.owner_id===window.formaCloud.user.id)?()=>{if(confirm('Excluir este perfil e todas as avaliações?'))save(people.filter(a=>a!==p),0)}:null)
 }
 function measure(i){
  if(!people.length)return profile(false)
  const now=new Date(),today=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const num='type="number" step=".1" min=".1" '
- editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],...labels.slice(0,8).map((n,j)=>[n,num+(j===0?'required max="1000"':j===7?'max="99.9"':'max="600"')])],i==null?[today]:unpack(p.logs[i]),(...values)=>{
+ editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],...measureKeys.map(j=>[labels[j],num+(j===0?'required max="1000"':j===7?'max="99.9"':'max="600"')])],i==null?[today]:unpack(p.logs[i]),(...values)=>{
  const row=pack(values)
+ if(p.logs[i]?.[10]&&row[9]===p.logs[i][9]&&!$('confirmedNeck').checked)row.push(true)
  if(p.logs.some((a,j)=>a[0]===row[0]&&j!==i))return alert('Já existe uma avaliação nesta data. Edite pelo histórico.')
  update([...p.logs.filter((_,j)=>j!==i),row].sort((a,b)=>a[0].localeCompare(b[0])))
  },i==null?null:()=>{if(confirm('Excluir esta avaliação?'))update(p.logs.filter((_,j)=>i!==j))})
+ if(p.logs[i]?.[10])$('fields').insertAdjacentHTML('beforeend','<label style="grid-column:1/-1"><input style="display:inline;width:auto" type="checkbox" id="confirmedNeck"> Confirmar o pescoço estimado como medido nesta data</label>')
  function update(logs){save(people.map(a=>a===p?{...p,logs}:a),index)}
 }
 function download(){
  const a=document.createElement('a')
- const csv=[columns.join(';'),...p.logs.map(log=>{
-  const [d,...values]=unpack(log)
-  return [date(d),...values.map(v=>v==null?'':fmt(v))].join(';')
+ const csv=[columns.join(';'),...data.map((log,i)=>{
+  const [d,...values]=log
+  return [date(d),...values.map((v,k)=>v==null?'':fmt(v,k)),log[11]==null?'':p.logs[i][10]?'Sim':'Não'].join(';')
  })].join('\n')
  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}))
  a.download='avaliacoes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 const palette=['#693ac0','#c15109'], marks=['● ','◆ ']
 let percent=false
-names.slice(0,7).forEach((n,k)=>$('metric').add(new Option(n,k)))
+compareKeys.forEach(k=>$('metric').add(new Option(names[k],k)))
 function mode(dual){
  $('single').setAttribute('aria-pressed',!dual)
  $('dual').setAttribute('aria-pressed',dual)
@@ -292,7 +336,7 @@ function compare(){
  $('results').replaceChildren()
  $('targets').replaceChildren()
  const series=players.map((person,j)=>{
-  const all=person.logs.map(log=>({d:log[0],t:Date.parse(log[0]),v:unpack(log)[k+1]}))
+  const all=person.logs.map(log=>({d:log[0],t:Date.parse(log[0]),v:metrics(person,log)[k+1],inferred:log[10]}))
   goalPanel(person,j,k,all.filter(r=>r.v!=null))
   if(invalid)return []
   const selected=range==='last'?all.slice(-2):all.filter(r=>custom?r.d>=from&&r.d<=to:range==='month'?r.t>=end-29*86400000&&r.t<=end:true)
@@ -300,11 +344,11 @@ function compare(){
   const card=panel('results',j,person)
   if(!rows.length){card.insertAdjacentHTML('beforeend','<p>Sem medidas no período</p>');return []}
   const first=rows[0],last=rows.at(-1),delta=last.v-first.v
-  const detail=rows.length>1?'<p>'+date(first.d)+' · '+fmt(first.v)+' '+unit+'</p><p>'+date(last.d)+' · '+fmt(last.v)+' '+unit+'</p><b>'+signed(delta)+' '+unit+'</b><small>'+signed(100*delta/first.v,2)+'%</small>':'<p>'+date(first.d)+'</p><b>'+fmt(first.v)+' '+unit+'</b><p>Uma medida disponível</p>'
-  card.insertAdjacentHTML('beforeend',detail)
+  const detail=rows.length>1?'<p>'+date(first.d)+' · '+fmt(first.v,k)+' '+unit+'</p><p>'+date(last.d)+' · '+fmt(last.v,k)+' '+unit+'</p><b>'+signed(delta,digits(k))+' '+deltaUnit(k)+'</b><small>'+signed(100*delta/first.v,2)+'%</small>':'<p>'+date(first.d)+'</p><b>'+fmt(first.v,k)+' '+unit+'</b><p>Uma medida disponível</p>'
+  card.insertAdjacentHTML('beforeend',detail+(k>=10&&k<=13&&rows.some(r=>r.inferred)?'<p>Inclui pescoço estimado.</p>':''))
   return rows.map(r=>({...r,y:percent?100*(r.v-first.v)/first.v:r.v}))
  })
- drawPair(series)
+ drawPair(series,k)
 }
 function goalPanel(person,j,k,rows){
  const el=panel('targets',j,person),unit=units[k]
@@ -313,10 +357,10 @@ function goalPanel(person,j,k,rows){
   const start=rows[0].v,latest=rows.at(-1).v
   const ratio=start===target?Number(latest===target):(latest-start)/(target-start)
   const value=Math.max(0,Math.min(100,ratio*100))
-  el.insertAdjacentHTML('beforeend','<p>Início '+fmt(start)+' · Atual '+fmt(latest)+' '+unit+'</p><b>'+fmt(value)+'%</b><progress max="100" value="'+value+'" aria-label="Progresso"></progress>')
+  el.insertAdjacentHTML('beforeend','<p>Início '+fmt(start,k)+' · Atual '+fmt(latest,k)+' '+unit+'</p><b>'+fmt(value)+'%</b><progress max="100" value="'+value+'" aria-label="Progresso"></progress>')
  }else el.insertAdjacentHTML('beforeend','<p>'+(rows.length?'Meta ainda não definida':'Sem medidas registradas')+'</p>')
  const btn=document.createElement('button')
- btn.textContent=target==null?'Definir meta':'Meta '+fmt(target)+' '+unit+' · Editar'
+ btn.textContent=target==null?'Definir meta':'Meta '+fmt(target,k)+' '+unit+' · Editar'
  btn.onclick=()=>{
   function storeGoal(n){
    const goals={...person.goals}
@@ -325,24 +369,24 @@ function goalPanel(person,j,k,rows){
    save(next,index)
    compare()
   }
-  editor('Meta de '+person.name,[[labels[k],'type="number" required min="0.1" step="0.1" max="'+(k===0?1000:600)+'"']],[target],storeGoal,target==null?null:()=>storeGoal(null))
+  editor('Meta de '+person.name,[[labels[k],'type="number" required min="'+(k>=14 ? 0.001 :.1)+'" step="'+(k>=14 ? 0.001 :.1)+'" max="'+(k===11?99.9:k>=14?10:k===0?1000:600)+'"']],[target],storeGoal,target==null?null:()=>storeGoal(null))
  }
  if(allowed(person))el.append(btn)
 }
-function drawPair(series){
+function drawPair(series,k){
  const plot=$('lines'),points=series.flat()
  plot.replaceChildren()
  if(!points.length)return
  const width=Math.max(plot.clientWidth,240),left=59,right=width-24
  const times=[...new Set(points.map(r=>r.t))].sort((a,b)=>a-b)
  const values=points.map(r=>r.y),min=Math.min(...values),max=Math.max(...values)
- const pad=Math.max(.2,(max-min)*.12),lo=min-pad,hi=max+pad
+ const pad=Math.max(k>=14&&!percent ? 0.005 :.2,(max-min)*.12),lo=min-pad,hi=max+pad
  const X=t=>times.length===1?(left+right)/2:left+(right-left)*(t-times[0])/(times.at(-1)-times[0])
  const Y=v=>20+180*(hi-v)/(hi-lo)
  let svg=''
  for(let n=0;n<=4;n++){
   const y=20+n*45
-  svg+='<path d="M'+left+' '+y+'H'+right+'" stroke="#dfe6ec" stroke-dasharray="4 4"/><text x="0" y="'+(y+4)+'">'+fmt(hi-(hi-lo)*n/4)+'</text>'
+  svg+='<path d="M'+left+' '+y+'H'+right+'" stroke="#dfe6ec" stroke-dasharray="4 4"/><text x="0" y="'+(y+4)+'">'+fmt(hi-(hi-lo)*n/4,percent?0:k)+'</text>'
  }
  let prev=-100
  for(const t of times){
@@ -355,7 +399,7 @@ function drawPair(series){
   const coords=rows.map(r=>X(r.t)+','+Y(r.y))
   if(coords.length>1)svg+='<polyline fill="none" stroke="'+palette[j]+'" stroke-width="3" stroke-linejoin="round" points="'+coords.join(' ')+'"/>'
   rows.forEach((r,i)=>{
-   const title='<title>'+date(r.d)+' · '+(percent?signed(r.y,2)+'%':fmt(r.v))+'</title>'
+   const title='<title>'+date(r.d)+' · '+(percent?signed(r.y,2)+'%':fmt(r.v,k))+'</title>'
    svg+='<g transform="translate('+coords[i]+')" stroke="white" fill="'+palette[j]+'">'+(j?'<path d="M0 -5L5 0 0 5 -5 0Z">'+title+'</path>':'<circle r="6">'+title+'</circle>')+'</g>'
   })
  })
@@ -407,7 +451,7 @@ if(window.formaConfig){
   $('syncStatus').textContent='Nuvem indisponível. Apenas cadastros locais.'
  }
  sdk.onerror=connectionError
- sdk.onload=()=>import('./cloud.mjs?v=4').catch(connectionError)
+ sdk.onload=()=>import('./cloud.mjs?v=5').catch(connectionError)
  document.head.append(sdk)
 }
 </script>

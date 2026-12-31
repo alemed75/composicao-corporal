@@ -8,8 +8,14 @@ Para publicar, em Settings → Pages escolha Deploy from a branch, main e / (roo
 
 ## Sincronização opcional
 
-O modo local permanece disponível com `window.formaConfig = null`. Para ativar a nuvem, aplique a migração em `supabase/migrations/001_forma.sql` em um projeto Supabase com autenticação por e-mail, confirmação de e-mail e senha. Configure a URL de destino de confirmação para a página do Forma. Defina `window.formaConfig` em config.js como um objeto com os campos `url` e `publishableKey`. Use apenas a URL HTTPS do projeto e a chave pública sb_publishable_. Nunca publique credenciais administrativas. O cliente oficial supabase-js 2.121.0 está em vendor.
+O modo local permanece disponível com `window.formaConfig = null`. Para ativar a nuvem, aplique em ordem as migrações de `supabase/migrations/` em um projeto Supabase com autenticação por e-mail, confirmação de e-mail e senha. Configure a URL de destino de confirmação para a página do Forma. Defina `window.formaConfig` em config.js como um objeto com os campos `url` e `publishableKey`. Use apenas a URL HTTPS do projeto e a chave pública sb_publishable_. Nunca publique credenciais administrativas. O cliente oficial supabase-js 2.121.0 está em vendor.
 
 Uma conta nova não tem acesso a perfis de outras contas. Para copiar perfis, entre no navegador que contém os originais e confira o destino antes de confirmar. A cópia para uma conta vazia não exclui os dados locais. Sair da conta volta ao modo local. Em dispositivos compartilhados, outras pessoas ainda podem ver os perfis locais. Faça novas avaliações com a conta conectada. Use Sincronizar para buscar alterações de outros dispositivos. O app também consulta o banco ao voltar ao primeiro plano.
 
 A administração de acessos é feita no servidor. Após autorização, um registro em forma_access vincula o UUID de um usuário autenticado ao UUID de um perfil. O acesso de leitura permite visualizar o perfil inteiro e exportar o histórico. A edição inclui nome, altura, avaliações e metas. Somente a conta proprietária pode excluir o perfil. Não conceda acesso a um perfil com base apenas no nome.
+
+## Estimativas para adultos
+
+O US Navy usa logaritmos de base 10 com comprimentos convertidos de centímetros para polegadas. A fórmula feminina usa cintura, quadril, pescoço e altura. A masculina usa abdômen na altura do umbigo, pescoço e altura. Não há estimativa sem os dados necessários. Gordura informada e massa magra baseada nesse valor continuam separadas. O cálculo usa o sexo e a altura atuais do perfil.
+
+A posição 9 de cada registro (contando a partir de zero) guarda o pescoço opcional em centímetros. A posição 10 só existe quando o valor foi estimado retrospectivamente e vale true. O histórico e a exportação sinalizam esses casos. Novas avaliações começam com o pescoço vazio.

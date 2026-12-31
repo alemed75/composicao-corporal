@@ -6,11 +6,12 @@ export function supplement(remote,local){
  for(const row of local.logs){
   const existing=byDay.get(row[0])
   if(!existing){byDay.set(row[0],row.slice());days++;continue}
-  for(let j=1;j<row.length;j++){
+  for(let j=1;j<Math.min(10,row.length);j++){
    if(row[j]==null)continue
    if(existing[j]==null){
-    while(existing.length<row.length)existing.push(null)
+    while(existing.length<Math.min(10,row.length))existing.push(null)
     existing[j]=row[j];fields++
+    if(j===9&&row[10])existing[10]=true
    }else if(existing[j]!==row[j])conflicts++
   }
  }

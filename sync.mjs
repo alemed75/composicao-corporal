@@ -1,7 +1,7 @@
 // Supabase client injected after authentication. No credentials stored here.
 export function profileStore(client) {
   const table = () => client.from('forma_profiles')
-  const values = ({name,height,logs,goals}) => ({name,height,logs,goals:goals ?? {}})
+  const values = ({name,height,sex,logs,goals}) => ({name,height,sex:sex||null,logs,goals:goals ?? {}})
   async function result(query) {
     const {data,error} = await query
     if (error) throw error
