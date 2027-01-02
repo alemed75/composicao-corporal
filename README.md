@@ -1,6 +1,6 @@
 # Forma — composição corporal
 
-Abra index.html em um navegador moderno. Selecione Nova pessoa, informe nome ou apelido e altura e use Nova avaliação para registrar as medidas. As circunferências e o percentual de gordura são opcionais. Há uma avaliação por pessoa por dia.
+Abra index.html em um navegador moderno. Selecione Nova pessoa, informe nome ou apelido e altura e use Nova avaliação para registrar as medidas. As circunferências são opcionais. Há uma avaliação por pessoa por dia.
 
 Os dados ficam em localStorage, sem criptografia ou autenticação. Outros usuários do mesmo perfil do navegador e scripts da mesma origem podem acessá-los. Use dados fictícios para testes. Não use em computadores compartilhados. Limpar o armazenamento apaga os registros. O CSV exporta as avaliações da pessoa selecionada para consulta. IMC e massa magra são recalculados. Nunca publique esses arquivos no repositório.
 
@@ -16,7 +16,7 @@ A administração de acessos é feita no servidor. Após autorização, um regis
 
 ## Estimativas para adultos
 
-O US Navy usa logaritmos de base 10 com comprimentos convertidos de centímetros para polegadas. A fórmula feminina usa cintura, quadril, pescoço e altura. A masculina usa abdômen na altura do umbigo, pescoço e altura. Não há estimativa sem os dados necessários. Gordura informada e massa magra baseada nesse valor continuam separadas. O cálculo usa o sexo e a altura atuais do perfil.
+O US Navy usa logaritmos de base 10 com comprimentos convertidos de centímetros para polegadas. A fórmula feminina usa cintura, quadril, pescoço e altura. A masculina usa abdômen na altura do umbigo, pescoço e altura. Não há estimativa sem os dados necessários. Valores antigos de gordura manual permanecem armazenados, sem exibição ou exportação. O cálculo usa o sexo e a altura atuais do perfil.
 
 A posição 9 de cada registro (contando a partir de zero) guarda o pescoço opcional em centímetros. A posição 10 só existe quando o valor foi estimado retrospectivamente e vale true. O histórico e a exportação sinalizam esses casos. Novas avaliações começam com o pescoço vazio.
 

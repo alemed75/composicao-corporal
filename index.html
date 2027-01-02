@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="forma-build" content="6">
+<meta name="forma-build" content="7">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon2-180.png">
@@ -137,7 +137,7 @@ summary{cursor:pointer;color:#08786b;font-weight:600}
 <div class="card"><div class="row"><h2>Histórico de avaliações</h2><button onclick="download()">↓ Exportar CSV</button></div><div class="scroll"><table><tbody id="rows"></tbody></table></div></div>
 </section>
 </div>
-<footer><span id="storageInfo">Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.</span><br><br>A gordura informada é independente da estimativa US Navy. Altura e sexo atuais são usados ao recalcular o histórico. Indicadores sem dados suficientes ficam em branco.</footer>
+<footer><span id="storageInfo">Os dados ficam apenas neste navegador, sem senha ou sincronização. Limpar os dados do site apaga os cadastros. Use um dispositivo privado e guarde as exportações em local seguro.</span><br><br>Altura e sexo atuais são usados ao recalcular o histórico. Indicadores sem dados suficientes ficam em branco.</footer>
 </main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><div class="fields" id="fields"></div><div class="row"><button type="button" id="remove" class="plain red">Excluir</button><nav><button type="button" onclick="modal.close()">Cancelar</button><button class="primary">Salvar</button></nav></div></form></dialog>
 <dialog id="guide">
@@ -156,19 +156,21 @@ document.getElementById('install').hidden=!!navigator.standalone||matchMedia('(d
 const $=id=>document.getElementById(id), key='forma.v1'
 const visitor=new URLSearchParams(location.search).has('ver')
 let people=visitor?[]:JSON.parse(localStorage.getItem(key)||'[]'), index=0,p,data=[]
-const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído','Gordura informada','Massa magra (manual)','IMC',
+const names=['Massa corporal','Cintura','Abdômen','Quadril','Coxa direita','Bíceps direito','Bíceps direito contraído',null,null,'IMC',
  'Pescoço','Gordura US Navy','Massa de gordura US Navy','Massa magra US Navy','Cintura/quadril','Cintura/altura']
 const units=['kg','cm','cm','cm','cm','cm','cm','%','kg','kg/m²','cm','%','kg','kg','','']
 const colors=['#098a79','#e18a34','#6472d8','#358ac5','#bf6295','#968130','#6855aa','#328658','#ad5e31','#356184','#467487','#7642bb','#bf622c','#08786b','#597ac0','#438d85']
 const labels=names.map((n,i)=>units[i]?n+' ('+units[i]+')':n)
 const digits=k=>k>=14?3:1
 const deltaUnit=k=>k===11?'p.p.':units[k]
-const measureKeys=[0,1,2,3,4,5,6,7,10]
+const measureKeys=[0,1,2,3,4,5,6,10]
 const compareKeys=[0,1,2,3,4,5,6,10,11,12,13,14,15]
-const columns=['Data',...labels,'Pescoço estimado']
+// Keep IDs 7 and 8 reserved so previously saved goals keep their meaning.
+const visibleKeys=[...measureKeys,9,11,12,13,14,15]
+const columns=['Data',...visibleKeys.map(k=>labels[k]),'Pescoço estimado']
 // Keep the original order of stored fields. Neck is optional on older records.
-function unpack([d,w,f,c,a,h,t,b,x,neck]){return [d,w,c,a,h,t,b,x,f,neck]}
-function pack([d,w,c,a,h,t,b,x,f=null,neck=null]){return [d,w,f,c,a,h,t,b,x,neck]}
+function unpack([d,w,f,c,a,h,t,b,x,neck]){return [d,w,c,a,h,t,b,x,neck]}
+function pack([d,w,c,a,h,t,b,x,neck=null],f=null){return [d,w,f,c,a,h,t,b,x,neck]}
 function navy(sex,height,waist,abdomen,hip,neck){
  if(!(height>0 && neck>0))return null
  const female=sex==='F'
@@ -183,17 +185,17 @@ function metrics(person,log){
  const [d,w,f,c,a,h,t,b,x,neck]=log
  const fat=navy(person.sex,person.height,c,a,h,neck)
  const kg=fat==null?null:w*fat/100
- return [d,w,c,a,h,t,b,x,f,f==null?null:w*(1-f/100),w/(person.height/100)**2,
+ return [d,w,c,a,h,t,b,x,null,null,w/(person.height/100)**2,
   neck,fat,kg,kg==null?null:w-kg,c>0&&h>0?c/h:null,c>0?c/person.height:null]
 }
-function matrix(records,count,edit=false){
+function matrix(records,edit=false){
  const head='<tr><th>Medida</th>'+records.map(r=>'<th>'+date(r[0])+'</th>').join('')+'</tr>'
- const rows=labels.slice(0,count).map((n,i)=>'<tr><th>'+n+'</th>'+records.map((r,j)=>'<td>'+fmt(r[i+1],i)+(p.logs[j][10]&&i>=10&&i<=13&&r[i+1]!=null?' *':'')+'</td>').join('')+'</tr>').join('')
+ const rows=visibleKeys.map(i=>'<tr><th>'+labels[i]+'</th>'+records.map((r,j)=>'<td>'+fmt(r[i+1],i)+(p.logs[j][10]&&i>=10&&i<=13&&r[i+1]!=null?' *':'')+'</td>').join('')+'</tr>').join('')
  const actions=edit?'<tr><th>Avaliações</th>'+records.map((r,i)=>'<td><button class="plain" onclick="measure('+i+')">Editar</button></td>').join('')+'</tr>':''
  return head+rows+actions
 }
 const fmt=(n,k=0)=>n==null?'—':n.toFixed(digits(k)).replace('.',','),date=d=>d.split('-').reverse().join('/')
-names.forEach((n,i)=>$('indicator').add(new Option(n,i)))
+visibleKeys.forEach(i=>$('indicator').add(new Option(names[i],i)))
 $('person').onchange=e=>{index=+e.target.value;render()}
 $('indicator').onchange=chart
 function allowed(person){return !visitor&&(!window.formaCloud?.user||window.formaCloud.canEdit(person))}
@@ -227,7 +229,7 @@ function render(){
  const required=p.sex==='F'?[1,3,10]:[2,10]
  const missing=required.filter(k=>!recent[k+1]).map(k=>names[k].toLowerCase())
  $('navyNote').textContent=!p.sex?'Para usar o US Navy, selecione o sexo em Editar perfil.':missing.length?'US Navy · Falta informar '+missing.join(' e ')+' na última avaliação.':recent[12]==null?'Confira as medidas. A fórmula gerou um resultado fora da faixa válida.':'US Navy · Estimativas para adultos com base nas circunferências.'
- $('rows').innerHTML=matrix(data,names.length,allowed(p))
+ $('rows').innerHTML=matrix(data,allowed(p))
  chart()
 }
 function chart(){
@@ -274,8 +276,8 @@ function measure(i){
  if(!people.length)return profile(false)
  const now=new Date(),today=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const num='type="number" step=".1" min=".1" '
- editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],...measureKeys.map(j=>[labels[j],num+(j===0?'required max="1000"':j===7?'max="99.9"':'max="600"')])],i==null?[today]:unpack(p.logs[i]),(...values)=>{
- const row=pack(values)
+ editor(i==null?'Nova avaliação':'Editar avaliação',[['Data','type="date" required min="1900-01-01" max="'+today+'"'],...measureKeys.map(j=>[labels[j],num+(j===0?'required max="1000"':'max="600"')])],i==null?[today]:unpack(p.logs[i]),(...values)=>{
+ const row=pack(values,p.logs[i]?.[2])
  if(p.logs[i]?.[10]&&row[9]===p.logs[i][9]&&!$('confirmedNeck').checked)row.push(true)
  if(p.logs.some((a,j)=>a[0]===row[0]&&j!==i))return alert('Já existe uma avaliação nesta data. Edite pelo histórico.')
  update([...p.logs.filter((_,j)=>j!==i),row].sort((a,b)=>a[0].localeCompare(b[0])))
@@ -287,7 +289,7 @@ function download(){
  const a=document.createElement('a')
  const csv=[columns.join(';'),...data.map((log,i)=>{
   const [d,...values]=log
-  return [date(d),...values.map((v,k)=>v==null?'':fmt(v,k)),log[11]==null?'':p.logs[i][10]?'Sim':'Não'].join(';')
+  return [date(d),...visibleKeys.map(k=>values[k]==null?'':fmt(values[k],k)),log[11]==null?'':p.logs[i][10]?'Sim':'Não'].join(';')
  })].join('\n')
  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}))
  a.download='avaliacoes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
